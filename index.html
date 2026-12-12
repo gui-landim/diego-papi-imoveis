@@ -17,6 +17,17 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="./supabase-config.js"></script>
+<script>
+(function(){
+  const sv=localStorage.getItem('dp_theme');
+  const dk=sv?sv==='night':matchMedia('(prefers-color-scheme:dark)').matches;
+  const kv=dk?'1':'0';
+  document.documentElement.style.setProperty('--k',kv);
+  document.documentElement.style.setProperty('--k2',kv);
+  const mt=document.querySelector('meta[name="theme-color"]');
+  if(mt)mt.content=dk?'#011f41':'#f7f4ec';
+})();
+</script>
 <style>
 :root{
   --u:min(calc(100vw/1600),calc(100vh/900));
@@ -916,7 +927,8 @@ Atendimento próximo, transparente e personalizado · CRECI MGF 60.807</p>
         <label for="f_ord">Ordenar:</label>
         <select id="f_ord">
           <option value="hl">Destaques</option>
-          <option value="recentes">Mais recentes</option>
+          <option value="recentes">Publicados recentemente</option>
+          <option value="editados">Editados recentemente</option>
           <option value="menor">Menor valor</option>
           <option value="maior">Maior valor</option>
         </select>
@@ -1231,7 +1243,9 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const SINK=240,RISE=820,DEPTH=.27;
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
 const smooth=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)};
-let night=1,target=1,from=1,start=-1e9,queued=null,swapped=true,k=1;
+const savedTheme=localStorage.getItem('dp_theme');
+const initNight=savedTheme?(savedTheme==='night'?1:0):(matchMedia('(prefers-color-scheme:dark)').matches?1:0);
+let night=initNight,target=initNight,from=initNight,start=-1e9,queued=null,swapped=true,k=initNight;
 
 const cv=$('fog'),gl=cv.getContext('webgl2',{alpha:true,premultipliedAlpha:true,antialias:false});
 let U={};
@@ -1298,6 +1312,7 @@ function applySceneVars(y,kv,k2v,dipv){
   root.setProperty('--dip',dipv.toFixed(3));
 }
 function pick(n){
+  localStorage.setItem('dp_theme',n?'night':'day');
   if(n===target&&queued===null)return;
   syncButtons(n);
   if(calm){target=night=n;k=n;show(n);applySceneVars(0,n,n,0);return}
@@ -1516,8 +1531,11 @@ function getFiltered(){
     if(kw&&!(norm(m.desc).includes(kw)||norm(m.b).includes(kw)||norm(m.t).includes(kw)||norm(m.r).includes(kw)||(m.x||[]).some(t=>norm(t).includes(kw))))return false;
     return true;
   });
+  const parseTs=v=>{if(!v)return 0;if(typeof v==='number')return v<1e12?v*1000:v;const t=Date.parse(v);return isNaN(t)?0:t};
   if(state.ord==='menor')list.sort((a,b)=>(a.v||9e12)-(b.v||9e12));
   else if(state.ord==='maior')list.sort((a,b)=>(b.v||0)-(a.v||0));
+  else if(state.ord==='recentes')list.sort((a,b)=>parseTs(b.created_at)-parseTs(a.created_at)||(b.id||0)-(a.id||0));
+  else if(state.ord==='editados')list.sort((a,b)=>parseTs(b.updated_at)-parseTs(a.updated_at)||(b.id||0)-(a.id||0));
   else if(state.ord==='hl')list.sort((a,b)=>((b.sd||0)*2+(b.hl||0))-((a.sd||0)*2+(a.hl||0)));
   return list;
 }
@@ -1905,7 +1923,7 @@ async function sbFetchAllProperties(){
       id:r.id,r:r.ref,t:r.tipo,f:r.finalidade,c:r.cidade,b:r.bairro,p:r.valor,v:Number(r.valor_num||0),
       d:r.dormitorios||0,s:r.suites||0,w:r.banheiros||0,g:r.vagas||0,a:r.area||'',an:r.area_num||0,
       desc:r.descricao||'',x:Array.isArray(r.caracteristicas)?r.caracteristicas:[],u:r.url_original||'',
-      sd:r.super_destaque?1:0,hl:r.destaque?1:0,i:plist.map(x=>x.url),photos:plist
+      sd:r.super_destaque?1:0,hl:r.destaque?1:0,created_at:r.created_at,updated_at:r.updated_at,i:plist.map(x=>x.url),photos:plist
     };
   });
 }
@@ -2118,11 +2136,13 @@ async function api(url,opts={}){
   return data;
 }
 
-function openAdminModal(tab='settings',propId=null){
-  closeDrawer();adminTab=tab;editingPropId=propId;
-  $('adminModal').classList.add('open');$('adminModal').setAttribute('aria-hidden','false');
-  document.body.style.overflow='hidden';
-  updateFloatingBars();renderAdmin();
+function openAdminModal(tab='properties',propId=null){
+  closeDrawer();
+  const params=new URLSearchParams();
+  if(tab)params.set('tab',tab);
+  if(propId!==null)params.set('edit',String(propId));
+  const url='./admin.html'+(params.toString()?'?'+params.toString():'');
+  window.open(url,'_blank','noopener');
 }
 function closeAdminModal(){$('adminModal').classList.remove('open');$('adminModal').setAttribute('aria-hidden','true');document.body.style.overflow='';updateFloatingBars()}
 $('adminClose').onclick=closeAdminModal;
@@ -2825,13 +2845,16 @@ addEventListener('keydown',e=>{
   }
 });
 
-syncButtons(1);
+show(initNight);
+syncButtons(initNight);
+applySceneVars(0,initNight,initNight,0);
 applySettingsToDOM();
 rebuildCatalogIndexes();
 observeReveals(document);
 resetSDTimer();
 
 (async function bootstrap(){
+  if(location.hash==='#admin'){location.href='./admin.html';return}
   try{
     const data=await api('/api/bootstrap');
     if(data.settings)SETTINGS={...SETTINGS,...data.settings};
@@ -2841,7 +2864,6 @@ resetSDTimer();
     applySettingsToDOM();
     updateAdminIndicators();
     rebuildCatalogIndexes();
-    if(location.hash==='#admin')openAdminModal();
   }catch(_){}
 })();
 </script>

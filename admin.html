@@ -1,0 +1,911 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#011f41">
+<title>Painel Administrativo — Diego Papi Imóveis</title>
+<link rel="icon" type="image/png" href="./assets/logo_badge.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="./supabase-config.js"></script>
+<script>
+(function(){
+  const saved=localStorage.getItem('dp_theme');
+  const dark=saved?saved==='night':matchMedia('(prefers-color-scheme:dark)').matches;
+  document.documentElement.dataset.theme=dark?'night':'day';
+  const mt=document.querySelector('meta[name="theme-color"]');
+  if(mt)mt.content=dark?'#011f41':'#f7f4ec';
+})();
+</script>
+<style>
+:root{
+  --bg:#f7f4ec;--bg2:#eee8da;--card:#ffffff;--card2:#f5efe1;
+  --ink:#011f41;--muted:#42556b;--line:#dfd6c3;
+  --brand:#011f41;--on-brand:#ebcd86;--acc:#997324;--acc-soft:rgba(153,115,36,.12);
+}
+html[data-theme="night"]{
+  --bg:#011f41;--bg2:#021833;--card:#062850;--card2:#0a315e;
+  --ink:#faf6ed;--muted:#a9bcd3;--line:rgba(235,205,134,.22);
+  --brand:#ebcd86;--on-brand:#011f41;--acc:#ebcd86;--acc-soft:rgba(235,205,134,.14);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Instrument Sans",system-ui,sans-serif;font-size:15.5px;line-height:1.5;background:var(--bg);color:var(--ink);min-height:100dvh;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+.topbar{position:sticky;top:0;z-index:40;background:var(--card);border-bottom:1px solid var(--line);padding:12px 20px}
+.topbar__in{max-width:1180px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px}
+.dp-mono{width:34px;height:34px;flex:none;background:var(--brand);-webkit-mask:url("./assets/logo_mono.webp") center/contain no-repeat;mask:url("./assets/logo_mono.webp") center/contain no-repeat}
+.brand b{font-family:"Cinzel",Georgia,serif;font-size:15.5px;letter-spacing:.08em;display:block}
+.brand small{font-size:12px;color:var(--muted);display:block}
+.top-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+.wrap{max-width:1180px;margin:0 auto;padding:24px 20px 64px}
+.wrap.narrow{max-width:520px;padding-top:44px}
+.eyebrow{font-size:12.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--acc)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px}
+.panel.sub{background:var(--bg);border-radius:14px;padding:18px}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 18px;border-radius:99px;font-weight:600;font-size:14.5px;white-space:nowrap;transition:transform .15s,opacity .15s}
+.btn:hover{transform:translateY(-1px)}
+.btn:disabled{opacity:.55;pointer-events:none}
+.btn.brand{background:var(--brand);color:var(--on-brand)}
+.btn.acc{background:linear-gradient(135deg,#f0d594,#cfa954);color:#011f41}
+.btn.ghost{border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.btn.ghost:hover{border-color:var(--acc);color:var(--acc)}
+.btn.danger{background:#c62828;color:#fff}
+.btn.sm{min-height:38px;padding:0 14px;font-size:13.5px}
+.linkbtn{color:var(--acc);font-weight:600;min-height:40px;display:inline-flex;align-items:center;justify-content:center}
+.linkbtn:hover{text-decoration:underline}
+
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 22px}
+.tabs button{min-height:42px;padding:0 18px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-size:14.5px;font-weight:600;color:var(--muted)}
+.tabs button[aria-selected=true]{background:var(--brand);color:var(--on-brand);border-color:transparent}
+
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.field>span{font-size:12.5px;font-weight:600;color:var(--muted)}
+.field input,.field select,.field textarea{min-height:44px;padding:0 12px;border-radius:11px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:15px;width:100%;outline:none}
+.field textarea{min-height:104px;padding:10px 12px;resize:vertical}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--acc)}
+
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.g5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.notice{padding:13px 15px;border-radius:12px;background:var(--acc-soft);border:1px solid var(--acc);font-size:14px;line-height:1.5;margin-bottom:16px}
+.fmsg{margin-top:10px;padding:11px 14px;border-radius:11px;background:var(--acc-soft);border:1px solid var(--acc);font-size:14px}
+.ferr{margin-top:10px;padding:11px 14px;border-radius:11px;background:rgba(198,40,40,.14);border:1px solid rgba(198,40,40,.45);font-size:14px}
+
+.filters-box{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px;display:flex;flex-direction:column;gap:10px}
+.frow1{display:grid;grid-template-columns:1.5fr repeat(3,minmax(0,1fr)) auto;gap:8px}
+.frow2{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:8px;align-items:end}
+.filters-box input,.filters-box select{min-height:42px;padding:0 11px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14.5px;width:100%;min-width:0}
+
+.list{display:flex;flex-direction:column;gap:10px}
+.row{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:13px;background:var(--bg);border:1px solid var(--line)}
+.row img{width:76px;height:56px;border-radius:9px;object-fit:cover;background:var(--bg2);flex:none}
+.row__info{flex:1;min-width:0}
+.row__info b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row__info small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.row__acts{display:flex;gap:8px;flex:none}
+
+.feat-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:4px}
+.feat-chip{min-height:36px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--bg);color:var(--muted);font-size:13.5px;font-weight:500}
+.feat-chip[aria-pressed=true]{background:var(--brand);color:var(--on-brand);border-color:transparent;font-weight:600}
+.checkrow{display:flex;gap:20px;flex-wrap:wrap}
+.checkrow label{display:inline-flex;align-items:center;gap:8px;min-height:40px;font-size:14.5px;cursor:pointer}
+.checkrow input{width:17px;height:17px;accent-color:#b8923a}
+
+.upload-drop{display:block;border:2px dashed var(--line);border-radius:13px;padding:18px 14px;text-align:center;background:var(--bg);cursor:pointer}
+.upload-drop:hover{border-color:var(--acc)}
+.photo-mgr{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-top:12px}
+.photo-item{position:relative;border-radius:11px;overflow:hidden;border:1px solid var(--line);background:var(--bg2);aspect-ratio:4/3}
+.photo-item img{width:100%;height:100%;object-fit:cover;display:block}
+.photo-item__cap{position:absolute;top:6px;left:6px;padding:2px 7px;border-radius:6px;background:#011f41;color:#ebcd86;font-size:11px;font-weight:700}
+.photo-item__bar{position:absolute;inset:auto 0 0 0;padding:5px;background:rgba(1,22,48,.86);display:flex;justify-content:space-between;gap:4px}
+.photo-item__bar button{min-height:28px;font-size:12px;padding:0 7px;border-radius:6px;background:rgba(255,255,255,.16);color:#fff}
+.photo-item__bar button:hover{background:#ebcd86;color:#011f41}
+
+@media (max-width:860px){
+  .frow1,.frow2,.g3{grid-template-columns:1fr 1fr}
+  .g5{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .frow1 input,.frow1 button,.frow2 button{grid-column:1/-1}
+}
+@media (max-width:600px){
+  .wrap{padding:16px 12px 48px}
+  .panel{padding:16px}
+  .g2,.g3,.frow1,.frow2{grid-template-columns:1fr}
+  .g5{grid-template-columns:1fr 1fr}
+  .row{flex-wrap:wrap}
+  .row__acts{width:100%}
+  .row__acts button{flex:1}
+  .field input,.field select,.field textarea,.filters-box input,.filters-box select{font-size:16px}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar__in">
+    <a class="brand" href="./index.html">
+      <span class="dp-mono" aria-hidden="true"></span>
+      <span><b>DIEGO PAPI</b><small>Painel Administrativo</small></span>
+    </a>
+    <div class="top-acts">
+      <button type="button" class="btn ghost sm" id="themeBtn">Tema</button>
+      <a class="btn ghost sm" href="./index.html">← Ver site</a>
+      <button type="button" class="btn ghost sm" id="logoutBtn" hidden>Sair</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap" id="app">
+  <p style="color:var(--muted)">Carregando painel...</p>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+const IMG_CDN='https://imgs1.cdn-imobibrasil.com.br/imagens/imoveis/';
+const resolveImg=u=>!u?'':(u.startsWith('http://')||u.startsWith('https://')||u.startsWith('/')||u.startsWith('data:')||u.startsWith('./'))?u:IMG_CDN+u;
+
+/* Tema sincronizado com o sistema e compartilhado com index.html */
+function syncThemeBtn(){
+  const dark=document.documentElement.dataset.theme==='night';
+  $('themeBtn').textContent=dark?'☀ Modo Claro':'☾ Modo Escuro';
+  const mt=document.querySelector('meta[name="theme-color"]');
+  if(mt)mt.content=dark?'#011f41':'#f7f4ec';
+}
+$('themeBtn').onclick=()=>{
+  const next=document.documentElement.dataset.theme==='night'?'day':'night';
+  document.documentElement.dataset.theme=next;
+  localStorage.setItem('dp_theme',next);
+  syncThemeBtn();
+};
+syncThemeBtn();
+
+/* Adaptador Supabase / Local */
+const SB_CFG=(window.DP_SUPABASE&&window.DP_SUPABASE.url&&window.DP_SUPABASE.anonKey)
+  ?{url:String(window.DP_SUPABASE.url).replace(/\/+$/,''),key:String(window.DP_SUPABASE.anonKey).trim()}
+  :null;
+const SB_STORE_KEY='dp_sb_session_v1';
+const sbGetSession=()=>{try{return JSON.parse(localStorage.getItem(SB_STORE_KEY)||'null')}catch(_){return null}};
+const sbSetSession=s=>{if(s)localStorage.setItem(SB_STORE_KEY,JSON.stringify(s));else localStorage.removeItem(SB_STORE_KEY)};
+
+async function sbToken(){
+  const s=sbGetSession();if(!s)return null;
+  if(s.expires_at&&Date.now()/1000>s.expires_at-45&&s.refresh_token){
+    try{
+      const r=await fetch(`${SB_CFG.url}/auth/v1/token?grant_type=refresh_token`,{
+        method:'POST',headers:{apikey:SB_CFG.key,'Content-Type':'application/json'},
+        body:JSON.stringify({refresh_token:s.refresh_token})
+      });
+      if(r.ok){
+        const ns=await r.json();ns.expires_at=Math.floor(Date.now()/1000)+(ns.expires_in||3600);
+        sbSetSession(ns);return ns.access_token;
+      }
+      sbSetSession(null);return null;
+    }catch(_){return null}
+  }
+  return s.access_token||null;
+}
+async function sbReq(path,opts={}){
+  const tok=opts.noAuth?null:await sbToken();
+  const headers={apikey:SB_CFG.key,...(opts.rawBody?{}:{'Content-Type':'application/json'}),...(opts.headers||{})};
+  if(tok)headers.Authorization=`Bearer ${tok}`;
+  const res=await fetch(`${SB_CFG.url}${path}`,{method:opts.method||'GET',headers,body:opts.body});
+  if(res.status===204)return null;
+  const txt=await res.text();
+  let data={};try{data=txt?JSON.parse(txt):{}}catch(_){data={message:txt}}
+  if(!res.ok)throw new Error(data.msg||data.message||data.error_description||data.error||`Erro ${res.status}`);
+  return data;
+}
+function parsePriceNum(v){const m=String(v||'').match(/[\d\.]+/);return m?parseInt(m[0].replace(/\./g,''),10)||0:0}
+function parseAreaNum(v){const m=String(v||'').match(/[\d\.]+/);return m?parseInt(m[0].replace(/\./g,''),10)||0:0}
+function sbStoragePath(url){
+  const mk='/storage/v1/object/public/imoveis-fotos/';
+  const i=String(url||'').indexOf(mk);
+  return i>=0?decodeURIComponent(url.slice(i+mk.length)):null;
+}
+async function compressDataUrlToWebP(dataUrl){
+  return new Promise((resolve,reject)=>{
+    const img=new Image();
+    img.onload=()=>{
+      const maxS=1600;let w=img.naturalWidth,h=img.naturalHeight;
+      if(Math.max(w,h)>maxS){if(w>=h){h=Math.round(h*maxS/w);w=maxS}else{w=Math.round(w*maxS/h);h=maxS}}
+      const c=document.createElement('canvas');c.width=w;c.height=h;
+      c.getContext('2d').drawImage(img,0,0,w,h);
+      c.toBlob(b=>b?resolve(b):reject(new Error('Falha ao comprimir imagem.')),'image/webp',0.82);
+    };
+    img.onerror=()=>reject(new Error('Imagem inválida.'));
+    img.src=dataUrl;
+  });
+}
+async function sbFetchAllProperties(){
+  const [props,photos]=await Promise.all([
+    sbReq('/rest/v1/properties?select=*&order=id.asc',{noAuth:true}),
+    sbReq('/rest/v1/property_photos?select=id,property_id,storage_path,public_url,sort_order&order=sort_order.asc,id.asc',{noAuth:true})
+  ]);
+  const byProp=new Map();
+  (photos||[]).forEach(p=>{
+    if(!byProp.has(p.property_id))byProp.set(p.property_id,[]);
+    byProp.get(p.property_id).push({id:p.id,url:p.public_url,storage_path:p.storage_path,is_local:!!p.storage_path});
+  });
+  return (props||[]).map(r=>{
+    const plist=byProp.get(r.id)||[];
+    return {
+      id:r.id,r:r.ref,t:r.tipo,f:r.finalidade,c:r.cidade,b:r.bairro,p:r.valor,v:Number(r.valor_num||0),
+      d:r.dormitorios||0,s:r.suites||0,w:r.banheiros||0,g:r.vagas||0,a:r.area||'',an:r.area_num||0,
+      desc:r.descricao||'',x:Array.isArray(r.caracteristicas)?r.caracteristicas:[],u:r.url_original||'',
+      sd:r.super_destaque?1:0,hl:r.destaque?1:0,
+      created_at:r.created_at,updated_at:r.updated_at,
+      i:plist.map(x=>x.url),photos:plist
+    };
+  });
+}
+async function sbDeleteStoragePaths(paths){
+  const clean=[...new Set((paths||[]).filter(Boolean))];
+  if(!clean.length)return;
+  try{await sbReq('/storage/v1/object/imoveis-fotos',{method:'DELETE',body:JSON.stringify({prefixes:clean})})}catch(_){}
+}
+async function sbCurrentAdmin(){
+  const tok=await sbToken();if(!tok)return null;
+  const uid=sbGetSession()?.user?.id;if(!uid)return null;
+  try{
+    const rows=await sbReq(`/rest/v1/site_admins?user_id=eq.${encodeURIComponent(uid)}&select=id,user_id,name,email,is_primary`);
+    return rows&&rows[0]?rows[0]:null;
+  }catch(_){return null}
+}
+
+async function sbApi(url,opts={}){
+  const method=(opts.method||'GET').toUpperCase();
+  const body=opts.body?JSON.parse(opts.body):{};
+  if(url==='/api/bootstrap'){
+    const [setRows,properties,adminExists,admin]=await Promise.all([
+      sbReq('/rest/v1/site_settings?select=key,value',{noAuth:true}),
+      sbFetchAllProperties(),
+      sbReq('/rest/v1/rpc/admin_exists',{method:'POST',body:'{}',noAuth:true}),
+      sbCurrentAdmin()
+    ]);
+    const settings={};(setRows||[]).forEach(r=>{settings[r.key]=r.value});
+    const localPhotos=properties.reduce((a,m)=>a+(m.photos||[]).filter(p=>p.is_local).length,0);
+    return {settings,properties,auth:{adminExists:!!adminExists,authenticated:!!admin,admin,provider:'supabase'},stats:{localPhotos}};
+  }
+  if(url==='/api/auth/register'||url==='/api/auth/accept-invite'){
+    const email=String(body.email||'').trim().toLowerCase(),password=String(body.password||''),name=String(body.name||'').trim();
+    let sess=await sbReq('/auth/v1/signup',{method:'POST',noAuth:true,body:JSON.stringify({email,password,data:{name}})});
+    if(!sess.access_token){
+      try{sess=await sbReq('/auth/v1/token?grant_type=password',{method:'POST',noAuth:true,body:JSON.stringify({email,password})})}
+      catch(_){throw new Error('Conta criada! Confirme seu e-mail (ou desative "Confirm email" no Supabase) e faça login.')}
+    }
+    sess.expires_at=Math.floor(Date.now()/1000)+(sess.expires_in||3600);
+    sbSetSession(sess);
+    try{
+      const rpc=url==='/api/auth/register'?'claim_primary_admin':'accept_admin_invite';
+      const admin=await sbReq(`/rest/v1/rpc/${rpc}`,{method:'POST',body:JSON.stringify({p_name:name})});
+      return {ok:true,admin};
+    }catch(err){sbSetSession(null);throw err}
+  }
+  if(url==='/api/auth/login'){
+    const email=String(body.email||'').trim().toLowerCase(),password=String(body.password||'');
+    const sess=await sbReq('/auth/v1/token?grant_type=password',{method:'POST',noAuth:true,body:JSON.stringify({email,password})});
+    sess.expires_at=Math.floor(Date.now()/1000)+(sess.expires_in||3600);
+    sbSetSession(sess);
+    let admin=await sbCurrentAdmin();
+    if(!admin){try{admin=await sbReq('/rest/v1/rpc/accept_admin_invite',{method:'POST',body:JSON.stringify({p_name:null})})}catch(_){}}
+    if(!admin){sbSetSession(null);throw new Error('Este e-mail não tem permissão de administrador.')}
+    return {ok:true,admin};
+  }
+  if(url==='/api/auth/logout'){try{await sbReq('/auth/v1/logout',{method:'POST'})}catch(_){} sbSetSession(null);return {ok:true}}
+  if(url==='/api/auth/password'){await sbReq('/auth/v1/user',{method:'PUT',body:JSON.stringify({password:body.newPassword})});return {ok:true}}
+  if(url==='/api/admin/settings'&&method==='PUT'){
+    const rows=Object.entries(body).map(([key,value])=>({key,value:String(value??''),updated_at:new Date().toISOString()}));
+    await sbReq('/rest/v1/site_settings?on_conflict=key',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:JSON.stringify(rows)});
+    return {ok:true,settings:{...SETTINGS,...body}};
+  }
+  if(url==='/api/admin/upload'&&method==='POST'){
+    const urls=[];
+    for(const dataUrl of (body.files||[])){
+      const blob=await compressDataUrlToWebP(dataUrl);
+      const fname=`imoveis/imv_${Date.now()}_${Math.random().toString(36).slice(2,8)}.webp`;
+      await sbReq(`/storage/v1/object/imoveis-fotos/${fname}`,{method:'POST',rawBody:true,headers:{'Content-Type':'image/webp','x-upsert':'true'},body:blob});
+      urls.push(`${SB_CFG.url}/storage/v1/object/public/imoveis-fotos/${fname}`);
+    }
+    return {ok:true,urls};
+  }
+  if(url==='/api/admin/properties'&&method==='POST'){
+    const carac=Array.isArray(body.x)?body.x:String(body.x||'').split(',').map(s=>s.trim()).filter(Boolean);
+    const now=new Date().toISOString();
+    const row={
+      ref:String(body.r||'').trim(),tipo:String(body.t||'Imóvel').trim(),finalidade:body.f==='locacao'?'locacao':'venda',
+      cidade:String(body.c||'Itajubá').trim(),bairro:String(body.b||'Centro').trim(),
+      valor:String(body.p||'Consulte').trim(),valor_num:parsePriceNum(body.p),
+      dormitorios:Number(body.d||0),suites:Number(body.s||0),banheiros:Number(body.w||0),vagas:Number(body.g||0),
+      area:String(body.a||'').trim(),area_num:parseAreaNum(body.a),
+      descricao:String(body.desc||'').trim(),caracteristicas:carac,
+      super_destaque:!!body.sd,destaque:!!body.hl,created_at:now,updated_at:now
+    };
+    const created=await sbReq('/rest/v1/properties',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify(row)});
+    const propId=created[0].id;
+    const photos=(body.i||[]).filter(Boolean).map((u,idx)=>({property_id:propId,storage_path:sbStoragePath(u),public_url:u,sort_order:idx}));
+    if(photos.length)await sbReq('/rest/v1/property_photos',{method:'POST',body:JSON.stringify(photos)});
+    return {ok:true,properties:await sbFetchAllProperties()};
+  }
+  const mp=url.match(/^\/api\/admin\/properties\/(\d+)$/);
+  if(mp&&method==='PUT'){
+    const propId=Number(mp[1]);
+    const oldPhotos=await sbReq(`/rest/v1/property_photos?property_id=eq.${propId}&select=storage_path,public_url`);
+    const carac=Array.isArray(body.x)?body.x:String(body.x||'').split(',').map(s=>s.trim()).filter(Boolean);
+    const row={
+      ref:String(body.r||'').trim(),tipo:String(body.t||'Imóvel').trim(),finalidade:body.f==='locacao'?'locacao':'venda',
+      cidade:String(body.c||'Itajubá').trim(),bairro:String(body.b||'Centro').trim(),
+      valor:String(body.p||'Consulte').trim(),valor_num:parsePriceNum(body.p),
+      dormitorios:Number(body.d||0),suites:Number(body.s||0),banheiros:Number(body.w||0),vagas:Number(body.g||0),
+      area:String(body.a||'').trim(),area_num:parseAreaNum(body.a),
+      descricao:String(body.desc||'').trim(),caracteristicas:carac,
+      super_destaque:!!body.sd,destaque:!!body.hl,updated_at:new Date().toISOString()
+    };
+    await sbReq(`/rest/v1/properties?id=eq.${propId}`,{method:'PATCH',body:JSON.stringify(row)});
+    await sbReq(`/rest/v1/property_photos?property_id=eq.${propId}`,{method:'DELETE'});
+    const newUrls=(body.i||[]).filter(Boolean);
+    const photos=newUrls.map((u,idx)=>({property_id:propId,storage_path:sbStoragePath(u),public_url:u,sort_order:idx}));
+    if(photos.length)await sbReq('/rest/v1/property_photos',{method:'POST',body:JSON.stringify(photos)});
+    const kept=new Set(newUrls);
+    await sbDeleteStoragePaths((oldPhotos||[]).filter(p=>p.storage_path&&!kept.has(p.public_url)).map(p=>p.storage_path));
+    return {ok:true,properties:await sbFetchAllProperties()};
+  }
+  if(mp&&method==='DELETE'){
+    const propId=Number(mp[1]);
+    const oldPhotos=await sbReq(`/rest/v1/property_photos?property_id=eq.${propId}&select=storage_path`);
+    await sbReq(`/rest/v1/properties?id=eq.${propId}`,{method:'DELETE'});
+    await sbDeleteStoragePaths((oldPhotos||[]).map(p=>p.storage_path));
+    return {ok:true,properties:await sbFetchAllProperties()};
+  }
+  if(url==='/api/admin/users'&&method==='GET'){
+    const admins=await sbReq('/rest/v1/site_admins?select=id,name,email,is_primary,created_at&order=is_primary.desc,id.asc');
+    let invites=[];
+    if(AUTH.admin?.is_primary){try{invites=await sbReq('/rest/v1/admin_invites?select=id,name,email,created_at&order=id.desc')}catch(_){}}
+    return {admins:admins||[],invites:invites||[]};
+  }
+  if(url==='/api/admin/users'&&method==='POST'){
+    const uid=sbGetSession()?.user?.id||null;
+    await sbReq('/rest/v1/admin_invites',{method:'POST',body:JSON.stringify({name:String(body.name||'').trim(),email:String(body.email||'').trim().toLowerCase(),invited_by:uid})});
+    return await sbApi('/api/admin/users',{method:'GET'});
+  }
+  const mu=url.match(/^\/api\/admin\/users\/(\d+)$/);
+  if(mu&&method==='DELETE'){await sbReq(`/rest/v1/site_admins?id=eq.${Number(mu[1])}`,{method:'DELETE'});return await sbApi('/api/admin/users',{method:'GET'})}
+  const mi=url.match(/^\/api\/admin\/invites\/(\d+)$/);
+  if(mi&&method==='DELETE'){await sbReq(`/rest/v1/admin_invites?id=eq.${Number(mi[1])}`,{method:'DELETE'});return await sbApi('/api/admin/users',{method:'GET'})}
+  throw new Error('Rota não suportada.');
+}
+async function api(url,opts={}){
+  if(SB_CFG)return sbApi(url,opts);
+  const res=await fetch(url,{headers:{'Content-Type':'application/json',...(opts.headers||{})},credentials:'same-origin',...opts});
+  const data=await res.json().catch(()=>({}));
+  if(!res.ok)throw new Error(data.error||`Erro ${res.status}`);
+  return data;
+}
+
+/* Estado do Painel */
+let IMOVEIS=[],SETTINGS={},AUTH={adminExists:false,authenticated:false,admin:null,apiOnline:false},DB_STATS={localPhotos:0};
+const qs=new URLSearchParams(location.search);
+let tab=qs.get('tab')||'properties',editingId=qs.get('edit')?(qs.get('edit')==='new'?'new':Number(qs.get('edit'))):null;
+let editPhotos=[],inviteMode=false;
+let fSearch='',fFin='',fTipo='',fBairro='',fDateField='created_at',fPeriod='',fFrom='',fTo='',fSort='pub_desc';
+
+const STD_TIPOS=['Apartamento','Casa','Chácara','Comercial','Condomínio Fechado','Fazenda','Galpão','Kitnet','Loja','Lote','Sala Comercial','Sítio','Sobrado','Terreno'];
+const STD_CIDADES=['Itajubá','Piranguinho','Marmelópolis','Delfim Moreira','Maria da Fé','Wenceslau Braz','Ubatuba','Guarujá'];
+const STD_FEATS=['Piscina','Área Gourmet','Churrasqueira','Móveis Planejados','Sacada','Elevador','Portaria 24h','Quintal','Lavanderia','Escritório','Jardim','Energia Solar','Aceita Financiamento','Aceita Permuta','Próximo à UNIFEI','Condomínio Fechado','Mobiliado','Garagem Coberta'];
+
+function parseTs(v){
+  if(!v)return 0;
+  if(typeof v==='number')return v<1e12?v*1000:v;
+  const t=Date.parse(v);return isNaN(t)?0:t;
+}
+function fmtDate(v){
+  const t=parseTs(v);if(!t)return '—';
+  return new Date(t).toLocaleDateString('pt-BR');
+}
+function getNextNum(){
+  let maxN=-1;
+  IMOVEIS.forEach(m=>{if(/^\d+$/.test(String(m.r||'').trim())){const n=parseInt(m.r,10);if(n>maxN)maxN=n}});
+  return String(maxN+1);
+}
+
+$('logoutBtn').onclick=async()=>{
+  await api('/api/auth/logout',{method:'POST'});
+  AUTH.authenticated=false;AUTH.admin=null;render();
+};
+
+function render(){
+  const app=$('app');
+  $('logoutBtn').hidden=!AUTH.authenticated;
+
+  if(!AUTH.apiOnline){
+    app.className='wrap narrow';
+    app.innerHTML=`<div class="panel"><h1 style="font-size:22px;margin-bottom:8px">Banco de dados offline</h1><p style="color:var(--muted)">Verifique <code>supabase-config.js</code> ou inicie o servidor local.</p></div>`;
+    return;
+  }
+
+  if(!AUTH.adminExists){
+    app.className='wrap narrow';
+    app.innerHTML=`
+      <div class="panel">
+        <p class="eyebrow">Primeiro acesso · Configuração inicial</p>
+        <h1 style="font-size:25px;margin:6px 0 14px">Cadastrar Administrador Principal</h1>
+        <div class="notice"><b>Cadastro único:</b> Apenas o primeiro usuário pode se cadastrar aqui e se torna o <b>Administrador Principal</b>. Depois disso, novos acessos só são concedidos por ele.</div>
+        <form id="regForm" style="display:flex;flex-direction:column;gap:12px">
+          <label class="field"><span>Nome completo</span><input name="name" required minlength="2" placeholder="Diego Papi"></label>
+          <label class="field"><span>E-mail de acesso</span><input type="email" name="email" required placeholder="admin@diegopapicorretor.com.br"></label>
+          <label class="field"><span>Senha (mín. 8 caracteres)</span><input type="password" name="password" required minlength="8" placeholder="••••••••"></label>
+          <label class="field"><span>Confirmar senha</span><input type="password" name="confirm" required minlength="8" placeholder="••••••••"></label>
+          <button class="btn acc" type="submit" style="margin-top:4px">Criar Conta Principal</button>
+          <div class="ferr" id="err" hidden></div>
+        </form>
+      </div>`;
+    $('regForm').onsubmit=async e=>{
+      e.preventDefault();$('err').hidden=true;
+      const fd=new FormData(e.target);
+      if(fd.get('password')!==fd.get('confirm')){$('err').textContent='As senhas não coincidem.';$('err').hidden=false;return}
+      try{
+        const res=await api('/api/auth/register',{method:'POST',body:JSON.stringify({name:fd.get('name'),email:fd.get('email'),password:fd.get('password')})});
+        AUTH.adminExists=true;AUTH.authenticated=true;AUTH.admin=res.admin;render();
+      }catch(ex){$('err').textContent=ex.message;$('err').hidden=false}
+    };
+    return;
+  }
+
+  if(!AUTH.authenticated){
+    app.className='wrap narrow';
+    if(SB_CFG&&inviteMode){
+      app.innerHTML=`
+        <div class="panel">
+          <p class="eyebrow">Convite autorizado</p>
+          <h1 style="font-size:24px;margin:6px 0 10px">Ativar Acesso de Administrador</h1>
+          <p style="color:var(--muted);font-size:14.5px;margin-bottom:16px">Informe o e-mail autorizado pelo Administrador Principal e crie sua senha pessoal.</p>
+          <form id="invForm" style="display:flex;flex-direction:column;gap:12px">
+            <label class="field"><span>Seu nome</span><input name="name" required minlength="2" placeholder="Nome completo"></label>
+            <label class="field"><span>E-mail autorizado</span><input type="email" name="email" required placeholder="seu@email.com"></label>
+            <label class="field"><span>Criar senha (mín. 8 caracteres)</span><input type="password" name="password" required minlength="8" placeholder="••••••••"></label>
+            <button class="btn acc" type="submit">Ativar minha conta</button>
+            <button type="button" class="linkbtn" id="backLogin">← Voltar para o login</button>
+            <div class="ferr" id="err" hidden></div>
+          </form>
+        </div>`;
+      $('backLogin').onclick=()=>{inviteMode=false;render()};
+      $('invForm').onsubmit=async e=>{
+        e.preventDefault();$('err').hidden=true;
+        const fd=new FormData(e.target);
+        try{
+          const res=await api('/api/auth/accept-invite',{method:'POST',body:JSON.stringify({name:fd.get('name'),email:fd.get('email'),password:fd.get('password')})});
+          inviteMode=false;AUTH.authenticated=true;AUTH.admin=res.admin;render();
+        }catch(ex){$('err').textContent=ex.message;$('err').hidden=false}
+      };
+      return;
+    }
+    app.innerHTML=`
+      <div class="panel">
+        <p class="eyebrow">Acesso restrito</p>
+        <h1 style="font-size:25px;margin:6px 0 10px">Login do Administrador</h1>
+        <p style="color:var(--muted);font-size:14.5px;margin-bottom:16px">Somente administradores autorizados podem gerenciar imóveis, fotos e configurações do site.</p>
+        <form id="loginForm" style="display:flex;flex-direction:column;gap:12px">
+          <label class="field"><span>E-mail</span><input type="email" name="email" autocomplete="email" required placeholder="seu@email.com"></label>
+          <label class="field"><span>Senha</span><input type="password" name="password" autocomplete="current-password" required placeholder="••••••••"></label>
+          <button class="btn brand" type="submit" style="margin-top:4px">Entrar no Painel</button>
+          ${SB_CFG?'<button type="button" class="linkbtn" id="openInv">Recebi um convite do Admin Principal →</button>':''}
+          <div class="ferr" id="err" hidden></div>
+        </form>
+      </div>`;
+    if($('openInv'))$('openInv').onclick=()=>{inviteMode=true;render()};
+    $('loginForm').onsubmit=async e=>{
+      e.preventDefault();$('err').hidden=true;
+      const fd=new FormData(e.target);
+      try{
+        const res=await api('/api/auth/login',{method:'POST',body:JSON.stringify({email:fd.get('email'),password:fd.get('password')})});
+        AUTH.authenticated=true;AUTH.admin=res.admin;render();
+      }catch(ex){$('err').textContent=ex.message;$('err').hidden=false}
+    };
+    return;
+  }
+
+  app.className='wrap';
+  app.innerHTML=`
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <div>
+        <p class="eyebrow">${AUTH.admin.is_primary?'★ Administrador Principal':'Administrador Convidado'}</p>
+        <h1 style="font-size:24px;margin-top:4px">Olá, ${esc(AUTH.admin.name)} <small style="font-size:14px;color:var(--muted);font-weight:400">(${esc(AUTH.admin.email)})</small></h1>
+      </div>
+    </div>
+    <div class="tabs" role="tablist">
+      <button type="button" aria-selected="${tab==='properties'}" data-t="properties">Imóveis & Fotos (${IMOVEIS.length})</button>
+      <button type="button" aria-selected="${tab==='settings'}" data-t="settings">Informações do Site</button>
+      <button type="button" aria-selected="${tab==='account'}" data-t="account">Equipe, Conta & Banco</button>
+    </div>
+    <div class="panel" id="body"></div>`;
+  app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;editingId=null;render()});
+  if(tab==='properties')renderProps();
+  else if(tab==='settings')renderSettings();
+  else renderAccount();
+}
+
+function renderProps(){
+  const allTipos=[...new Set([...STD_TIPOS,...IMOVEIS.map(x=>x.t).filter(Boolean)])].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+  const allCidades=[...new Set([...STD_CIDADES,...IMOVEIS.map(x=>x.c).filter(Boolean)])].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+
+  if(editingId!==null){
+    const isNew=editingId==='new';
+    const nextNum=getNextNum();
+    const m=isNew?{r:nextNum,t:'Casa',f:'venda',c:'Itajubá',b:'',p:'',d:0,s:0,w:0,g:0,a:'',desc:'',x:[],sd:0,hl:1,i:[]}
+      :IMOVEIS.find(x=>x.id===editingId);
+    if(!m){editingId=null;return renderProps()}
+    editPhotos=[...(m.i||[])];
+    const selFeats=new Set((m.x||[]).filter(f=>STD_FEATS.includes(f)));
+    const extraFeats=(m.x||[]).filter(f=>!STD_FEATS.includes(f));
+    const numOpts=v=>[0,1,2,3,4,5,6].map(n=>`<option value="${n}" ${Number(v||0)===n?'selected':''}>${n===6?'6+':n}</option>`).join('');
+
+    $('body').innerHTML=`
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:16px">
+        <button type="button" class="btn ghost sm" id="backList">← Voltar à lista</button>
+        <h2 style="font-size:19px">${isNew?`Cadastrar Imóvel #${esc(nextNum)}`:`Editando Imóvel #${esc(m.r)}`}</h2>
+      </div>
+      <form id="pForm" style="display:flex;flex-direction:column;gap:13px">
+        <div class="g3">
+          <label class="field"><span>Número do imóvel</span><input type="number" inputmode="numeric" min="0" name="r" value="${esc(m.r)}" required></label>
+          <label class="field"><span>Tipo de imóvel</span>
+            <select name="t_sel" id="tSel">${allTipos.map(t=>`<option value="${esc(t)}" ${m.t===t?'selected':''}>${esc(t)}</option>`).join('')}<option value="__outro__">+ Outro tipo...</option></select>
+            <input name="t_custom" id="tCus" placeholder="Digite o tipo..." hidden style="margin-top:6px">
+          </label>
+          <label class="field"><span>Finalidade</span>
+            <select name="f"><option value="venda" ${m.f==='venda'?'selected':''}>Venda</option><option value="locacao" ${m.f==='locacao'?'selected':''}>Locação</option></select>
+          </label>
+        </div>
+        <div class="g3">
+          <label class="field"><span>Cidade</span>
+            <select name="c_sel" id="cSel">${allCidades.map(c=>`<option value="${esc(c)}" ${m.c===c?'selected':''}>${esc(c)}</option>`).join('')}<option value="__outra__">+ Outra cidade...</option></select>
+            <input name="c_custom" id="cCus" placeholder="Digite a cidade..." hidden style="margin-top:6px">
+          </label>
+          <label class="field"><span>Bairro (escolha ou digite)</span>
+            <input name="b" list="bDL" value="${esc(m.b)}" placeholder="Selecione ou digite o bairro" required>
+            <datalist id="bDL"></datalist>
+          </label>
+          <label class="field"><span>Preço</span><input name="p" value="${esc(m.p)}" placeholder="R$ 650.000" required></label>
+        </div>
+        <div class="g5">
+          <label class="field"><span>Dormitórios</span><select name="d">${numOpts(m.d)}</select></label>
+          <label class="field"><span>Suítes</span><select name="s">${numOpts(m.s)}</select></label>
+          <label class="field"><span>Banheiros</span><select name="w">${numOpts(m.w)}</select></label>
+          <label class="field"><span>Vagas</span><select name="g">${numOpts(m.g)}</select></label>
+          <label class="field"><span>Área</span><input name="a" value="${esc(m.a||'')}" placeholder="180 m²"></label>
+        </div>
+        <div class="field">
+          <span>Características (clique para marcar)</span>
+          <div class="feat-chips" id="fChips">${STD_FEATS.map(f=>`<button type="button" class="feat-chip" data-f="${esc(f)}" aria-pressed="${selFeats.has(f)}">${selFeats.has(f)?'✓ ':''}${esc(f)}</button>`).join('')}</div>
+          <input name="x_extra" value="${esc(extraFeats.join(', '))}" placeholder="Outras características (separadas por vírgula)" style="margin-top:8px">
+        </div>
+        <label class="field"><span>Descrição completa</span><textarea name="desc">${esc(m.desc||'')}</textarea></label>
+        <div class="checkrow">
+          <label><input type="checkbox" name="sd" ${m.sd?'checked':''}> Exibir no Super Destaque</label>
+          <label><input type="checkbox" name="hl" ${m.hl?'checked':''}> Marcar como Destaque</label>
+        </div>
+        <div style="padding-top:12px;border-top:1px solid var(--line)">
+          <p class="eyebrow" style="margin-bottom:8px">Fotos do imóvel (compressão automática WebP)</p>
+          <label class="upload-drop">
+            <input type="file" id="pInput" accept="image/*" multiple hidden>
+            <b style="color:var(--acc)">+ Tocar para enviar fotos (JPG, PNG, WebP)</b>
+            <p style="font-size:13.5px;color:var(--muted);margin-top:4px">As fotos são comprimidas automaticamente antes de subir.</p>
+          </label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+            <input id="extUrl" placeholder="Ou cole URL externa (https://...)" style="flex:1;min-width:200px;min-height:42px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit">
+            <button type="button" class="btn ghost sm" id="addExt">Adicionar URL</button>
+          </div>
+          <div id="upStat" style="font-size:13.5px;color:var(--acc);margin-top:8px"></div>
+          <div class="photo-mgr" id="pMgr"></div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap">
+          <button type="button" class="btn ghost" id="cancelEd">Cancelar</button>
+          <button class="btn acc" type="submit">${isNew?'Cadastrar Imóvel':'Salvar Alterações'}</button>
+        </div>
+        <div class="ferr" id="pErr" hidden></div>
+      </form>`;
+
+    const updBairros=()=>{
+      const cid=$('cSel').value;
+      const pool=cid&&cid!=='__outra__'?IMOVEIS.filter(x=>x.c===cid):IMOVEIS;
+      const bs=[...new Set(pool.map(x=>x.b).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+      $('bDL').innerHTML=bs.map(b=>`<option value="${esc(b)}"></option>`).join('');
+    };
+    updBairros();
+    $('tSel').onchange=()=>{const c=$('tSel').value==='__outro__';$('tCus').hidden=!c;$('tCus').required=c;if(c)$('tCus').focus()};
+    $('cSel').onchange=()=>{const c=$('cSel').value==='__outra__';$('cCus').hidden=!c;$('cCus').required=c;updBairros();if(c)$('cCus').focus()};
+    $('fChips').querySelectorAll('[data-f]').forEach(btn=>btn.onclick=()=>{
+      const f=btn.dataset.f;if(selFeats.has(f))selFeats.delete(f);else selFeats.add(f);
+      const on=selFeats.has(f);btn.setAttribute('aria-pressed',on);btn.textContent=(on?'✓ ':'')+f;
+    });
+    const paintPhotos=()=>{
+      $('pMgr').innerHTML=editPhotos.map((u,i)=>`
+        <div class="photo-item">
+          <img src="${esc(resolveImg(u))}" alt="Foto ${i+1}">
+          ${i===0?'<span class="photo-item__cap">CAPA</span>':''}
+          <div class="photo-item__bar">
+            ${i>0?`<button type="button" data-cov="${i}">★ Capa</button>`:'<span></span>'}
+            <button type="button" data-rm="${i}">✕</button>
+          </div>
+        </div>`).join('');
+      $('pMgr').querySelectorAll('[data-cov]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.cov);const[it]=editPhotos.splice(i,1);editPhotos.unshift(it);paintPhotos()});
+      $('pMgr').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{editPhotos.splice(Number(b.dataset.rm),1);paintPhotos()});
+    };
+    paintPhotos();
+    $('pInput').onchange=async e=>{
+      const files=[...e.target.files];if(!files.length)return;
+      $('upStat').textContent=`Comprimindo e enviando ${files.length} foto(s)...`;
+      try{
+        const urls=await Promise.all(files.map(f=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsDataURL(f)})));
+        const r=await api('/api/admin/upload',{method:'POST',body:JSON.stringify({files:urls})});
+        editPhotos.push(...r.urls);$('upStat').textContent=`✓ ${r.urls.length} foto(s) salva(s)!`;paintPhotos();
+      }catch(ex){$('upStat').textContent=`Erro: ${ex.message}`}
+      e.target.value='';
+    };
+    $('addExt').onclick=()=>{const u=$('extUrl').value.trim();if(!u)return;editPhotos.push(u);$('extUrl').value='';paintPhotos()};
+    $('backList').onclick=$('cancelEd').onclick=()=>{editingId=null;renderProps()};
+    $('pForm').onsubmit=async e=>{
+      e.preventDefault();$('pErr').hidden=true;
+      const fd=new FormData(e.target);
+      const tVal=fd.get('t_sel')==='__outro__'?String(fd.get('t_custom')||'').trim():fd.get('t_sel');
+      const cVal=fd.get('c_sel')==='__outra__'?String(fd.get('c_custom')||'').trim():fd.get('c_sel');
+      const extras=String(fd.get('x_extra')||'').split(',').map(s=>s.trim()).filter(Boolean);
+      const payload={
+        r:String(fd.get('r')||'').trim(),t:tVal,f:fd.get('f'),c:cVal,b:String(fd.get('b')||'').trim(),p:String(fd.get('p')||'').trim(),
+        d:Number(fd.get('d')||0),s:Number(fd.get('s')||0),w:Number(fd.get('w')||0),g:Number(fd.get('g')||0),
+        a:String(fd.get('a')||'').trim(),x:[...selFeats,...extras],desc:String(fd.get('desc')||'').trim(),
+        sd:!!fd.get('sd'),hl:!!fd.get('hl'),i:editPhotos
+      };
+      try{
+        const res=isNew?await api('/api/admin/properties',{method:'POST',body:JSON.stringify(payload)})
+          :await api(`/api/admin/properties/${m.id}`,{method:'PUT',body:JSON.stringify(payload)});
+        IMOVEIS=res.properties;editingId=null;render();
+      }catch(ex){$('pErr').textContent=ex.message;$('pErr').hidden=false}
+    };
+    return;
+  }
+
+  const allBairros=[...new Set(IMOVEIS.map(x=>x.b).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+  const q=norm(fSearch);
+  const nowMs=Date.now();
+  const periodDays={today:1,'7d':7,'30d':30,'90d':90};
+  const fromMs=fFrom?new Date(fFrom+'T00:00:00').getTime():0;
+  const toMs=fTo?new Date(fTo+'T23:59:59').getTime():0;
+
+  let list=IMOVEIS.filter(m=>{
+    if(fFin&&m.f!==fFin)return false;
+    if(fTipo&&m.t!==fTipo)return false;
+    if(fBairro&&m.b!==fBairro)return false;
+    if(q){
+      const match=/^\d+$/.test(q)?(norm(m.r)===q||norm(m.r).startsWith(q)):(norm(m.r).includes(q)||norm(m.t).includes(q)||norm(m.b).includes(q)||norm(m.c).includes(q));
+      if(!match)return false;
+    }
+    const ts=parseTs(m[fDateField]);
+    if(fPeriod&&periodDays[fPeriod]){
+      if(fPeriod==='today'){
+        const startDay=new Date();startDay.setHours(0,0,0,0);
+        if(!ts||ts<startDay.getTime())return false;
+      }else if(!ts||(nowMs-ts)>periodDays[fPeriod]*86400000)return false;
+    }
+    if(fromMs&&(!ts||ts<fromMs))return false;
+    if(toMs&&(!ts||ts>toMs))return false;
+    return true;
+  });
+
+  if(fSort==='pub_desc')list.sort((a,b)=>parseTs(b.created_at)-parseTs(a.created_at)||b.id-a.id);
+  else if(fSort==='pub_asc')list.sort((a,b)=>parseTs(a.created_at)-parseTs(b.created_at)||a.id-b.id);
+  else if(fSort==='upd_desc')list.sort((a,b)=>parseTs(b.updated_at)-parseTs(a.updated_at)||b.id-a.id);
+  else if(fSort==='num_asc')list.sort((a,b)=>(parseInt(a.r,10)||0)-(parseInt(b.r,10)||0));
+  else if(fSort==='num_desc')list.sort((a,b)=>(parseInt(b.r,10)||0)-(parseInt(a.r,10)||0));
+  else if(fSort==='val_asc')list.sort((a,b)=>(a.v||9e12)-(b.v||9e12));
+  else if(fSort==='val_desc')list.sort((a,b)=>(b.v||0)-(a.v||0));
+
+  $('body').innerHTML=`
+    <div class="filters-box">
+      <div class="frow1">
+        <input id="fS" value="${esc(fSearch)}" placeholder="Buscar nº, tipo ou bairro...">
+        <select id="fFi"><option value="">Todas finalidades</option><option value="venda" ${fFin==='venda'?'selected':''}>Venda</option><option value="locacao" ${fFin==='locacao'?'selected':''}>Locação</option></select>
+        <select id="fTi"><option value="">Todos os tipos</option>${allTipos.map(t=>`<option value="${esc(t)}" ${fTipo===t?'selected':''}>${esc(t)}</option>`).join('')}</select>
+        <select id="fBa"><option value="">Todos os bairros</option>${allBairros.map(b=>`<option value="${esc(b)}" ${fBairro===b?'selected':''}>${esc(b)}</option>`).join('')}</select>
+        <button type="button" class="btn acc sm" id="newBtn">+ Novo Imóvel</button>
+      </div>
+      <div class="frow2">
+        <label class="field"><span>Filtrar por data de</span>
+          <select id="fDF"><option value="created_at" ${fDateField==='created_at'?'selected':''}>Publicação</option><option value="updated_at" ${fDateField==='updated_at'?'selected':''}>Última edição</option></select>
+        </label>
+        <label class="field"><span>Período</span>
+          <select id="fPe">
+            <option value="" ${fPeriod===''?'selected':''}>Qualquer data</option>
+            <option value="today" ${fPeriod==='today'?'selected':''}>Hoje</option>
+            <option value="7d" ${fPeriod==='7d'?'selected':''}>Últimos 7 dias</option>
+            <option value="30d" ${fPeriod==='30d'?'selected':''}>Últimos 30 dias</option>
+            <option value="90d" ${fPeriod==='90d'?'selected':''}>Últimos 90 dias</option>
+          </select>
+        </label>
+        <label class="field"><span>De</span><input type="date" id="fFr" value="${esc(fFrom)}"></label>
+        <label class="field"><span>Até</span><input type="date" id="fTo" value="${esc(fTo)}"></label>
+        <label class="field"><span>Ordenar por</span>
+          <select id="fSo">
+            <option value="pub_desc" ${fSort==='pub_desc'?'selected':''}>Publicados recentemente</option>
+            <option value="upd_desc" ${fSort==='upd_desc'?'selected':''}>Editados recentemente</option>
+            <option value="pub_asc" ${fSort==='pub_asc'?'selected':''}>Mais antigos</option>
+            <option value="num_asc" ${fSort==='num_asc'?'selected':''}>Número (0 → 80)</option>
+            <option value="num_desc" ${fSort==='num_desc'?'selected':''}>Número (maior → menor)</option>
+            <option value="val_asc" ${fSort==='val_asc'?'selected':''}>Menor preço</option>
+            <option value="val_desc" ${fSort==='val_desc'?'selected':''}>Maior preço</option>
+          </select>
+        </label>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;font-size:13.5px;color:var(--muted)">
+      <span>Mostrando <b>${list.length}</b> de ${IMOVEIS.length} imóveis · Próximo número automático: <b>#${getNextNum()}</b></span>
+      ${(fSearch||fFin||fTipo||fBairro||fPeriod||fFrom||fTo)?'<button type="button" class="linkbtn" id="clrF">Limpar filtros</button>':''}
+    </div>
+    <div class="list">
+      ${list.length?list.map(m=>`
+        <div class="row">
+          <img loading="lazy" decoding="async" src="${esc(m.i&&m.i[0]?resolveImg(m.i[0]):'')}" alt="">
+          <div class="row__info">
+            <b>#${esc(m.r)} · ${esc(m.t)} (${m.f==='venda'?'Venda':'Locação'}) — ${esc(m.p)}</b>
+            <small>${esc(m.b)}, ${esc(m.c)} · ${(m.i||[]).length} foto(s)${m.sd?' · ★ Super Destaque':''} · Pub: ${fmtDate(m.created_at)} · Edit: ${fmtDate(m.updated_at)}</small>
+          </div>
+          <div class="row__acts">
+            <button type="button" class="btn ghost sm" data-ed="${m.id}">Editar</button>
+            <button type="button" class="btn danger sm" data-dl="${m.id}" data-r="${esc(m.r)}">Excluir</button>
+          </div>
+        </div>`).join(''):'<p style="text-align:center;color:var(--muted);padding:32px 0">Nenhum imóvel encontrado com esses filtros.</p>'}
+    </div>`;
+
+  $('fS').oninput=e=>{fSearch=e.target.value;renderProps();$('fS').focus()};
+  $('fFi').onchange=e=>{fFin=e.target.value;renderProps()};
+  $('fTi').onchange=e=>{fTipo=e.target.value;renderProps()};
+  $('fBa').onchange=e=>{fBairro=e.target.value;renderProps()};
+  $('fDF').onchange=e=>{fDateField=e.target.value;renderProps()};
+  $('fPe').onchange=e=>{fPeriod=e.target.value;renderProps()};
+  $('fFr').onchange=e=>{fFrom=e.target.value;renderProps()};
+  $('fTo').onchange=e=>{fTo=e.target.value;renderProps()};
+  $('fSo').onchange=e=>{fSort=e.target.value;renderProps()};
+  if($('clrF'))$('clrF').onclick=()=>{fSearch=fFin=fTipo=fBairro=fPeriod=fFrom=fTo='';renderProps()};
+  $('newBtn').onclick=()=>{editingId='new';renderProps()};
+  $('body').querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{editingId=Number(b.dataset.ed);renderProps()});
+  $('body').querySelectorAll('[data-dl]').forEach(b=>b.onclick=async()=>{
+    if(!confirm(`Excluir permanentemente o imóvel #${b.dataset.r}?`))return;
+    const res=await api(`/api/admin/properties/${b.dataset.dl}`,{method:'DELETE'});
+    IMOVEIS=res.properties;render();
+  });
+}
+
+function renderSettings(){
+  const s=SETTINGS;
+  $('body').innerHTML=`
+    <form id="sForm" style="display:flex;flex-direction:column;gap:13px">
+      <div class="g3">
+        <label class="field"><span>Nome da marca</span><input name="brand_name" value="${esc(s.brand_name||'DIEGO PAPI')}"></label>
+        <label class="field"><span>Subtítulo</span><input name="brand_sub" value="${esc(s.brand_sub||'IMÓVEIS E AVALIAÇÕES')}"></label>
+        <label class="field"><span>CRECI</span><input name="creci" value="${esc(s.creci||'CRECI MGF 60.807')}"></label>
+      </div>
+      <div class="g3">
+        <label class="field"><span>Título Hero (Linha 1)</span><input name="hero_line1" value="${esc(s.hero_line1||'')}"></label>
+        <label class="field"><span>Título Hero (Destaque)</span><input name="hero_accent" value="${esc(s.hero_accent||'')}"></label>
+        <label class="field"><span>Título Hero (Final)</span><input name="hero_line2" value="${esc(s.hero_line2||'')}"></label>
+      </div>
+      <label class="field"><span>Legenda do Hero</span><textarea name="hero_cap" style="min-height:76px">${esc(s.hero_cap||'')}</textarea></label>
+      <div class="g2">
+        <label class="field"><span>WhatsApp Vendas (com 55)</span><input name="whatsapp_vendas" value="${esc(s.whatsapp_vendas||'')}"></label>
+        <label class="field"><span>Telefone Vendas</span><input name="phone_vendas" value="${esc(s.phone_vendas||'')}"></label>
+        <label class="field"><span>WhatsApp Aluguel (com 55)</span><input name="whatsapp_aluguel" value="${esc(s.whatsapp_aluguel||'')}"></label>
+        <label class="field"><span>Telefone Aluguel</span><input name="phone_aluguel" value="${esc(s.phone_aluguel||'')}"></label>
+        <label class="field"><span>E-mail</span><input name="email" type="email" value="${esc(s.email||'')}"></label>
+        <label class="field"><span>Horário de atendimento</span><input name="hours" value="${esc(s.hours||'')}"></label>
+        <label class="field"><span>Endereço (Linha 1)</span><input name="address_line1" value="${esc(s.address_line1||'')}"></label>
+        <label class="field"><span>Endereço (Linha 2)</span><input name="address_line2" value="${esc(s.address_line2||'')}"></label>
+        <label class="field"><span>Instagram (URL)</span><input name="instagram" value="${esc(s.instagram||'')}"></label>
+        <label class="field"><span>Facebook (URL)</span><input name="facebook" value="${esc(s.facebook||'')}"></label>
+      </div>
+      <label class="field"><span>Sobre Nós — Parágrafo 1</span><textarea name="about_p1">${esc(s.about_p1||'')}</textarea></label>
+      <label class="field"><span>Sobre Nós — Parágrafo 2</span><textarea name="about_p2">${esc(s.about_p2||'')}</textarea></label>
+      <label class="field"><span>Sobre Nós — Parágrafo 3</span><textarea name="about_p3">${esc(s.about_p3||'')}</textarea></label>
+      <div style="display:flex;justify-content:flex-end"><button class="btn acc" type="submit">Salvar alterações do site</button></div>
+      <div class="fmsg" id="sOk" hidden>Alterações salvas no banco de dados!</div>
+      <div class="ferr" id="sErr" hidden></div>
+    </form>`;
+  $('sForm').onsubmit=async e=>{
+    e.preventDefault();$('sOk').hidden=true;$('sErr').hidden=true;
+    const payload=Object.fromEntries(new FormData(e.target).entries());
+    try{const res=await api('/api/admin/settings',{method:'PUT',body:JSON.stringify(payload)});SETTINGS=res.settings;$('sOk').hidden=false}
+    catch(ex){$('sErr').textContent=ex.message;$('sErr').hidden=false}
+  };
+}
+
+async function renderAccount(){
+  const isPrimary=!!AUTH.admin?.is_primary;
+  $('body').innerHTML=`
+    <div style="display:flex;flex-direction:column;gap:18px">
+      <div class="panel sub">
+        <h2 style="font-size:18px;margin-bottom:6px">Equipe de Administradores</h2>
+        <p style="font-size:14.5px;color:var(--muted);margin-bottom:14px">
+          ${isPrimary?'Você é o <b>Administrador Principal</b>. Autorize novos administradores abaixo ou revogue acessos a qualquer momento.':'Somente o Administrador Principal pode adicionar ou remover administradores.'}
+        </p>
+        <div id="uList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:${isPrimary?'18px':'0'}"><p style="color:var(--muted)">Carregando...</p></div>
+        ${isPrimary?`
+          <form id="addU" style="padding-top:16px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:12px">
+            <h3 style="font-size:15.5px;color:var(--acc)">+ Conceder acesso a novo administrador</h3>
+            ${SB_CFG
+              ?`<p style="font-size:13.5px;color:var(--muted)">Informe o nome e o e-mail da pessoa. Depois envie o link desta página para ela clicar em <b>"Recebi um convite do Admin Principal"</b> e criar a própria senha.</p>
+                <div class="g2"><label class="field"><span>Nome completo</span><input name="name" required minlength="2" placeholder="Ex.: Maria Silva"></label><label class="field"><span>E-mail autorizado</span><input type="email" name="email" required placeholder="corretor@imobiliaria.com"></label></div>`
+              :`<div class="g3"><label class="field"><span>Nome</span><input name="name" required minlength="2"></label><label class="field"><span>E-mail</span><input type="email" name="email" required></label><label class="field"><span>Senha inicial</span><input type="password" name="password" required minlength="8"></label></div>`}
+            <div style="display:flex;justify-content:flex-end"><button class="btn acc sm" type="submit">Conceder acesso</button></div>
+            <div class="fmsg" id="uOk" hidden>${SB_CFG?'Convite autorizado! A pessoa já pode ativar a conta na tela de login.':'Administrador adicionado!'}</div>
+            <div class="ferr" id="uErr" hidden></div>
+          </form>`:''}
+      </div>
+      <div class="g2">
+        <div class="panel sub">
+          <h2 style="font-size:18px;margin-bottom:8px">Banco de Dados & Fotos</h2>
+          <p style="font-size:14.5px;color:var(--muted);line-height:1.65">
+            Banco ativo: <b>${SB_CFG?'Supabase (PostgreSQL + Storage)':'SQLite Local'}</b><br>
+            Imóveis: <b>${IMOVEIS.length}</b> · Fotos: <b>${IMOVEIS.reduce((a,m)=>a+(m.i||[]).length,0)}</b><br>
+            Fotos WebP no Storage: <b>${DB_STATS.localPhotos||0}</b><br>
+            Compressão automática: <b>Ativa (máx. 1600px · WebP)</b>
+          </p>
+          <button type="button" class="btn ghost sm" id="bkpBtn" style="margin-top:12px">Baixar Backup JSON</button>
+        </div>
+        <form class="panel sub" id="pwF" style="display:flex;flex-direction:column;gap:10px">
+          <h2 style="font-size:18px">Alterar Minha Senha</h2>
+          ${SB_CFG?'':'<label class="field"><span>Senha atual</span><input type="password" name="cur" required></label>'}
+          <label class="field"><span>Nova senha (mín. 8 caracteres)</span><input type="password" name="nw" required minlength="8"></label>
+          <button class="btn brand sm" type="submit" style="align-self:flex-start">Atualizar senha</button>
+          <div class="fmsg" id="pwOk" hidden>Senha atualizada!</div>
+          <div class="ferr" id="pwErr" hidden></div>
+        </form>
+      </div>
+    </div>`;
+
+  const paint=(admins,invites)=>{
+    const box=$('uList');if(!box)return;
+    box.innerHTML=(admins||[]).map(u=>`
+      <div class="row" style="justify-content:space-between">
+        <div class="row__info"><b>${esc(u.name)} ${u.is_primary?'<span style="margin-left:6px;padding:2px 8px;border-radius:99px;background:var(--acc-soft);color:var(--acc);font-size:12px">★ Principal</span>':'<span style="margin-left:6px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--muted);font-size:12px">Convidado</span>'}</b><small>${esc(u.email)}</small></div>
+        ${isPrimary&&!u.is_primary?`<button type="button" class="btn danger sm" data-rmu="${u.id}" data-nm="${esc(u.name)}">Revogar acesso</button>`:''}
+      </div>`).join('')+(invites||[]).map(inv=>`
+      <div class="row" style="justify-content:space-between;border-style:dashed">
+        <div class="row__info"><b>${esc(inv.name)} <span style="margin-left:6px;padding:2px 8px;border-radius:99px;border:1px solid var(--acc);color:var(--acc);font-size:12px">Convite pendente</span></b><small>${esc(inv.email)} · aguardando criar senha</small></div>
+        ${isPrimary?`<button type="button" class="btn ghost sm" data-rmi="${inv.id}">Cancelar</button>`:''}
+      </div>`).join('');
+    box.querySelectorAll('[data-rmu]').forEach(b=>b.onclick=async()=>{if(!confirm(`Revogar acesso de ${b.dataset.nm}?`))return;const r=await api(`/api/admin/users/${b.dataset.rmu}`,{method:'DELETE'});paint(r.admins,r.invites)});
+    box.querySelectorAll('[data-rmi]').forEach(b=>b.onclick=async()=>{const r=await api(`/api/admin/invites/${b.dataset.rmi}`,{method:'DELETE'});paint(r.admins,r.invites)});
+  };
+  try{const r=await api('/api/admin/users');paint(r.admins,r.invites)}catch(ex){$('uList').innerHTML=`<div class="ferr">${esc(ex.message)}</div>`}
+  if($('addU'))$('addU').onsubmit=async e=>{
+    e.preventDefault();$('uOk').hidden=true;$('uErr').hidden=true;
+    const fd=new FormData(e.target);
+    try{const r=await api('/api/admin/users',{method:'POST',body:JSON.stringify({name:fd.get('name'),email:fd.get('email'),password:fd.get('password')||''})});paint(r.admins,r.invites);$('uOk').hidden=false;e.target.reset()}
+    catch(ex){$('uErr').textContent=ex.message;$('uErr').hidden=false}
+  };
+  $('bkpBtn').onclick=()=>{const blob=new Blob([JSON.stringify({settings:SETTINGS,properties:IMOVEIS},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='backup_diego_papi.json';a.click()};
+  $('pwF').onsubmit=async e=>{
+    e.preventDefault();$('pwOk').hidden=true;$('pwErr').hidden=true;
+    const fd=new FormData(e.target);
+    try{await api('/api/auth/password',{method:'POST',body:JSON.stringify({currentPassword:fd.get('cur'),newPassword:fd.get('nw')})});$('pwOk').hidden=false;e.target.reset()}
+    catch(ex){$('pwErr').textContent=ex.message;$('pwErr').hidden=false}
+  };
+}
+
+(async function init(){
+  try{
+    const d=await api('/api/bootstrap');
+    SETTINGS=d.settings||{};IMOVEIS=d.properties||[];AUTH={...(d.auth||{}),apiOnline:true};DB_STATS=d.stats||{};
+  }catch(_){}
+  render();
+})();
+</script>
+</body>
+</html>
