@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data: blob:; frame-src https://maps.google.com https://www.google.com; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self';">
 <meta name="page-type" content="service">
 <meta name="site-kind" content="other">
 <meta name="theme-color" content="#011f41">
@@ -1001,7 +1003,7 @@ Atendimento próximo, transparente e personalizado · CRECI MGF 60.807</p>
         <p>Acesso direto aos simuladores habitacionais dos bancos parceiros.</p>
       </div>
       <div class="banks__links">
-        <a class="btn ghost sm" href="http://www8.caixa.gov.br/siopiinternet/simulaOperacaoInternet.do?method=inicializarCasoUso" target="_blank" rel="noopener">Simular na Caixa Econômica ↗</a>
+        <a class="btn ghost sm" href="https://www8.caixa.gov.br/siopiinternet/simulaOperacaoInternet.do?method=inicializarCasoUso" target="_blank" rel="noopener">Simular na Caixa Econômica ↗</a>
         <a class="btn ghost sm" href="https://www42.bb.com.br/portalbb/cim/creditoimobiliario/simular,802,2250,2250.bbx" target="_blank" rel="noopener">Simular no Banco do Brasil ↗</a>
       </div>
     </div>
@@ -1228,14 +1230,6 @@ Atendimento próximo, transparente e personalizado · CRECI MGF 60.807</p>
   </div>
 </div>
 
-<!-- ======================= MODAL ADMINISTRATIVO ======================= -->
-<div class="modal" id="adminModal" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Área Administrativa">
-  <div class="modal__box" id="adminBox">
-    <button class="modal__close" id="adminClose" aria-label="Fechar área administrativa">×</button>
-    <div class="adm" id="adminContent"></div>
-  </div>
-</div>
-
 <script>
 /* ================= 1. HERO: RELÓGIO ÚNICO & SHADER WEBGL2 ================= */
 const root=document.documentElement.style,$=id=>document.getElementById(id);
@@ -1387,16 +1381,22 @@ function bindSwipe(el,onLeft,onRight){
   },{passive:true});
 }
 
+function safeHttpUrl(u){
+  try{const p=new URL(String(u||'').trim());return (p.protocol==='https:'||p.protocol==='http:')?p.href:'#'}
+  catch(_){return '#'}
+}
+function onlyDigits(v){return String(v||'').replace(/\D/g,'')}
 function applySettingsToDOM(){
   document.querySelectorAll('[data-set]').forEach(el=>{
     const key=el.dataset.set;
     if(SETTINGS[key]!==undefined)el.textContent=SETTINGS[key];
   });
-  document.querySelectorAll('[data-wa="vendas"]').forEach(a=>a.href=`https://wa.me/${SETTINGS.whatsapp_vendas}`);
-  document.querySelectorAll('[data-wa="aluguel"]').forEach(a=>a.href=`https://wa.me/${SETTINGS.whatsapp_aluguel}`);
-  if($('emailLink'))$('emailLink').href=`mailto:${SETTINGS.email}`;
-  if($('igLink'))$('igLink').href=SETTINGS.instagram;
-  if($('fbLink'))$('fbLink').href=SETTINGS.facebook;
+  const waV=onlyDigits(SETTINGS.whatsapp_vendas),waA=onlyDigits(SETTINGS.whatsapp_aluguel);
+  if(waV)document.querySelectorAll('[data-wa="vendas"]').forEach(a=>a.href=`https://wa.me/${waV}`);
+  if(waA)document.querySelectorAll('[data-wa="aluguel"]').forEach(a=>a.href=`https://wa.me/${waA}`);
+  if($('emailLink')&&SETTINGS.email)$('emailLink').href=`mailto:${String(SETTINGS.email).replace(/[\r\n]/g,'').trim()}`;
+  if($('igLink'))$('igLink').href=safeHttpUrl(SETTINGS.instagram);
+  if($('fbLink'))$('fbLink').href=safeHttpUrl(SETTINGS.facebook);
 }
 
 function updateAdminIndicators(){
@@ -1719,7 +1719,7 @@ function openModal(ref){
   modalImgs=(m.i||[]).map(resolveImg);
   modalImgIdx=0;
   const isLoc=m.f==='locacao';
-  const waNum=isLoc?SETTINGS.whatsapp_aluguel:SETTINGS.whatsapp_vendas;
+  const waNum=onlyDigits(isLoc?SETTINGS.whatsapp_aluguel:SETTINGS.whatsapp_vendas);
   const phoneTxt=isLoc?SETTINGS.phone_aluguel:SETTINGS.phone_vendas;
   const waText=encodeURIComponent(`Olá! Estou interessado no imóvel ${m.t} (Ref: #${m.r}) em ${m.b}, ${m.c} no valor de ${m.p}. Gostaria de mais informações e agendar uma visita.`);
   const related=IMOVEIS.filter(x=>x.r!==m.r&&(x.b===m.b||x.c===m.c)).slice(0,3);
@@ -2144,541 +2144,7 @@ function openAdminModal(tab='properties',propId=null){
   const url='./admin.html'+(params.toString()?'?'+params.toString():'');
   window.open(url,'_blank','noopener');
 }
-function closeAdminModal(){$('adminModal').classList.remove('open');$('adminModal').setAttribute('aria-hidden','true');document.body.style.overflow='';updateFloatingBars()}
-$('adminClose').onclick=closeAdminModal;
-$('adminModal').onclick=e=>{if(e.target===$('adminModal'))closeAdminModal()};
 document.querySelectorAll('[data-open-admin]').forEach(el=>el.onclick=()=>openAdminModal());
-
-function renderAdmin(){
-  if(!AUTH.apiOnline){
-    $('adminBox').classList.add('sm');
-    $('adminContent').innerHTML=`
-      <h2 style="font-size:24px;margin-bottom:10px">Servidor de Banco de Dados Offline</h2>
-      <p style="color:var(--muted);line-height:1.6">Para usar o login de administrador, editar informações do site e salvar fotos no banco de dados, execute <code>python3 server.py</code> e abra o site pelo endereço do servidor.</p>`;
-    return;
-  }
-
-  if(!AUTH.adminExists){
-    $('adminBox').classList.add('sm');
-    $('adminContent').innerHTML=`
-      <p class="eyebrow">Primeiro acesso · Configuração inicial</p>
-      <h2 style="font-size:26px;margin:6px 0 14px">Cadastrar Administrador Principal</h2>
-      <div class="adm__notice">
-        <b>Cadastro único e restrito:</b> Apenas o primeiro usuário pode se registrar como administrador. Assim que esta conta for criada, novos cadastros serão bloqueados permanentemente.
-      </div>
-      <form id="admRegForm" style="display:flex;flex-direction:column;gap:12px">
-        <label class="field"><span>Nome completo</span><input name="name" autocomplete="name" required minlength="2" placeholder="Diego Papi"></label>
-        <label class="field"><span>E-mail de acesso</span><input type="email" name="email" autocomplete="email" required placeholder="admin@diegopapicorretor.com.br"></label>
-        <label class="field"><span>Senha (mínimo 8 caracteres)</span><input type="password" name="password" autocomplete="new-password" required minlength="8" placeholder="••••••••"></label>
-        <label class="field"><span>Confirmar senha</span><input type="password" name="confirm" autocomplete="new-password" required minlength="8" placeholder="••••••••"></label>
-        <button class="btn acc" type="submit" style="margin-top:6px">Criar Conta de Administrador</button>
-        <div class="ferr" id="admErr" hidden></div>
-      </form>`;
-    $('admRegForm').onsubmit=async e=>{
-      e.preventDefault();$('admErr').hidden=true;
-      const fd=new FormData(e.target);
-      if(fd.get('password')!==fd.get('confirm')){$('admErr').textContent='As senhas não coincidem.';$('admErr').hidden=false;return}
-      try{
-        const res=await api('/api/auth/register',{method:'POST',body:JSON.stringify({name:fd.get('name'),email:fd.get('email'),password:fd.get('password')})});
-        AUTH.adminExists=true;AUTH.authenticated=true;AUTH.admin=res.admin;
-        updateAdminIndicators();renderAdmin();
-      }catch(err){$('admErr').textContent=err.message;$('admErr').hidden=false}
-    };
-    return;
-  }
-
-  if(!AUTH.authenticated){
-    $('adminBox').classList.add('sm');
-    if(SB_CFG&&inviteMode){
-      $('adminContent').innerHTML=`
-        <p class="eyebrow">Convite autorizado</p>
-        <h2 style="font-size:25px;margin:6px 0 10px">Ativar Acesso de Administrador</h2>
-        <p style="color:var(--muted);font-size:14.5px;margin-bottom:16px">Informe o e-mail autorizado pelo Administrador Principal e crie sua senha pessoal.</p>
-        <form id="admInvForm" style="display:flex;flex-direction:column;gap:12px">
-          <label class="field"><span>Seu nome</span><input name="name" autocomplete="name" required minlength="2" placeholder="Seu nome completo"></label>
-          <label class="field"><span>E-mail autorizado</span><input type="email" name="email" autocomplete="email" required placeholder="seu@email.com"></label>
-          <label class="field"><span>Criar senha (mín. 8 caracteres)</span><input type="password" name="password" autocomplete="new-password" required minlength="8" placeholder="••••••••"></label>
-          <button class="btn acc" type="submit" style="margin-top:6px">Ativar minha conta</button>
-          <button type="button" class="linkbtn" id="backToLogin" style="justify-content:center">← Voltar para o login</button>
-          <div class="ferr" id="admErr" hidden></div>
-        </form>`;
-      $('backToLogin').onclick=()=>{inviteMode=false;renderAdmin()};
-      $('admInvForm').onsubmit=async e=>{
-        e.preventDefault();$('admErr').hidden=true;
-        const fd=new FormData(e.target);
-        try{
-          const res=await api('/api/auth/accept-invite',{method:'POST',body:JSON.stringify({name:fd.get('name'),email:fd.get('email'),password:fd.get('password')})});
-          inviteMode=false;AUTH.authenticated=true;AUTH.admin=res.admin;
-          updateAdminIndicators();renderAdmin();
-        }catch(err){$('admErr').textContent=err.message;$('admErr').hidden=false}
-      };
-      return;
-    }
-    $('adminContent').innerHTML=`
-      <p class="eyebrow">Acesso restrito</p>
-      <h2 style="font-size:26px;margin:6px 0 10px">Login do Administrador</h2>
-      <p style="color:var(--muted);font-size:15px;margin-bottom:18px">Somente administradores autorizados podem alterar informações do site, imóveis e fotos. Cadastros públicos estão desativados.</p>
-      <form id="admLoginForm" style="display:flex;flex-direction:column;gap:12px">
-        <label class="field"><span>E-mail</span><input type="email" name="email" autocomplete="email" required placeholder="seu@email.com"></label>
-        <label class="field"><span>Senha</span><input type="password" name="password" autocomplete="current-password" required placeholder="••••••••"></label>
-        <button class="btn brand" type="submit" style="margin-top:6px">Entrar no Painel</button>
-        ${SB_CFG?'<button type="button" class="linkbtn" id="openInviteMode" style="justify-content:center">Recebi um convite do Admin Principal →</button>':''}
-        <div class="ferr" id="admErr" hidden></div>
-      </form>`;
-    if($('openInviteMode'))$('openInviteMode').onclick=()=>{inviteMode=true;renderAdmin()};
-    $('admLoginForm').onsubmit=async e=>{
-      e.preventDefault();$('admErr').hidden=true;
-      const fd=new FormData(e.target);
-      try{
-        const res=await api('/api/auth/login',{method:'POST',body:JSON.stringify({email:fd.get('email'),password:fd.get('password')})});
-        AUTH.authenticated=true;AUTH.admin=res.admin;
-        updateAdminIndicators();renderAdmin();
-      }catch(err){$('admErr').textContent=err.message;$('admErr').hidden=false}
-    };
-    return;
-  }
-
-  $('adminBox').classList.remove('sm');
-  $('adminContent').innerHTML=`
-    <div class="adm__head">
-      <div>
-        <p class="eyebrow">${AUTH.admin.is_primary?'Administrador Principal':'Administrador Convidado'}</p>
-        <h2 style="font-size:23px;margin-top:4px">Olá, ${esc(AUTH.admin.name)} <small style="font-size:14px;color:var(--muted);font-weight:400">(${esc(AUTH.admin.email)})</small></h2>
-      </div>
-      <button type="button" class="btn ghost sm" id="admLogout">Sair</button>
-    </div>
-    <div class="adm__tabs" role="tablist">
-      <button type="button" aria-selected="${adminTab==='settings'}" data-atab="settings">Informações do Site</button>
-      <button type="button" aria-selected="${adminTab==='properties'}" data-atab="properties">Imóveis & Fotos (${IMOVEIS.length})</button>
-      <button type="button" aria-selected="${adminTab==='account'}" data-atab="account">Equipe, Conta & Banco</button>
-    </div>
-    <div id="admTabBody"></div>`;
-
-  $('admLogout').onclick=async()=>{
-    await api('/api/auth/logout',{method:'POST'});
-    AUTH.authenticated=false;AUTH.admin=null;updateAdminIndicators();renderAdmin();
-  };
-  $('adminContent').querySelectorAll('[data-atab]').forEach(b=>b.onclick=()=>{adminTab=b.dataset.atab;editingPropId=null;renderAdmin()});
-
-  if(adminTab==='settings')renderAdminSettings();
-  else if(adminTab==='properties')renderAdminProperties();
-  else renderAdminAccount();
-}
-
-function renderAdminSettings(){
-  const s=SETTINGS;
-  $('admTabBody').innerHTML=`
-    <form id="admSetForm" style="display:flex;flex-direction:column;gap:14px">
-      <div class="fgrid3">
-        <label class="field"><span>Nome da marca</span><input name="brand_name" value="${esc(s.brand_name)}"></label>
-        <label class="field"><span>Subtítulo da marca</span><input name="brand_sub" value="${esc(s.brand_sub)}"></label>
-        <label class="field"><span>CRECI</span><input name="creci" value="${esc(s.creci)}"></label>
-      </div>
-      <div class="fgrid3">
-        <label class="field"><span>Título Hero (Linha 1)</span><input name="hero_line1" value="${esc(s.hero_line1)}"></label>
-        <label class="field"><span>Título Hero (Destaque)</span><input name="hero_accent" value="${esc(s.hero_accent)}"></label>
-        <label class="field"><span>Título Hero (Final)</span><input name="hero_line2" value="${esc(s.hero_line2)}"></label>
-      </div>
-      <label class="field"><span>Legenda do Hero</span><textarea name="hero_cap" style="min-height:80px">${esc(s.hero_cap)}</textarea></label>
-      <div class="fgrid2">
-        <label class="field"><span>WhatsApp Vendas (com 55)</span><input name="whatsapp_vendas" inputmode="numeric" value="${esc(s.whatsapp_vendas)}"></label>
-        <label class="field"><span>Telefone Vendas</span><input name="phone_vendas" value="${esc(s.phone_vendas)}"></label>
-        <label class="field"><span>WhatsApp Aluguel (com 55)</span><input name="whatsapp_aluguel" inputmode="numeric" value="${esc(s.whatsapp_aluguel)}"></label>
-        <label class="field"><span>Telefone Aluguel</span><input name="phone_aluguel" value="${esc(s.phone_aluguel)}"></label>
-      </div>
-      <div class="fgrid2">
-        <label class="field"><span>E-mail</span><input name="email" type="email" value="${esc(s.email)}"></label>
-        <label class="field"><span>Horário de atendimento</span><input name="hours" value="${esc(s.hours)}"></label>
-        <label class="field"><span>Endereço (Linha 1)</span><input name="address_line1" value="${esc(s.address_line1)}"></label>
-        <label class="field"><span>Endereço (Linha 2)</span><input name="address_line2" value="${esc(s.address_line2)}"></label>
-        <label class="field"><span>Instagram (URL)</span><input name="instagram" value="${esc(s.instagram)}"></label>
-        <label class="field"><span>Facebook (URL)</span><input name="facebook" value="${esc(s.facebook)}"></label>
-      </div>
-      <label class="field"><span>Sobre Nós — Parágrafo 1</span><textarea name="about_p1" style="min-height:86px">${esc(s.about_p1)}</textarea></label>
-      <label class="field"><span>Sobre Nós — Parágrafo 2</span><textarea name="about_p2" style="min-height:86px">${esc(s.about_p2)}</textarea></label>
-      <label class="field"><span>Sobre Nós — Parágrafo 3</span><textarea name="about_p3" style="min-height:86px">${esc(s.about_p3)}</textarea></label>
-      <div style="display:flex;justify-content:flex-end;gap:10px">
-        <button class="btn acc" type="submit">Salvar alterações do site</button>
-      </div>
-      <div class="fmsg" id="setOk" hidden>Alterações salvas no banco de dados e aplicadas ao site!</div>
-      <div class="ferr" id="setErr" hidden></div>
-    </form>`;
-  $('admSetForm').onsubmit=async e=>{
-    e.preventDefault();$('setOk').hidden=true;$('setErr').hidden=true;
-    const payload=Object.fromEntries(new FormData(e.target).entries());
-    try{
-      const res=await api('/api/admin/settings',{method:'PUT',body:JSON.stringify(payload)});
-      SETTINGS=res.settings;applySettingsToDOM();$('setOk').hidden=false;
-    }catch(err){$('setErr').textContent=err.message;$('setErr').hidden=false}
-  };
-}
-
-function renderAdminProperties(){
-  const allTipos=[...new Set([...STD_TIPOS,...IMOVEIS.map(x=>x.t).filter(Boolean)])].sort((a,b)=>a.localeCompare(b,'pt-BR'));
-  const allCidades=[...new Set([...STD_CIDADES,...IMOVEIS.map(x=>x.c).filter(Boolean)])].sort((a,b)=>a.localeCompare(b,'pt-BR'));
-
-  if(editingPropId!==null){
-    const isNew=editingPropId==='new';
-    const nextNum=getNextPropNumber();
-    const m=isNew?{r:nextNum,t:'Casa',f:'venda',c:'Itajubá',b:'',p:'',d:0,s:0,w:0,g:0,a:'',desc:'',x:[],sd:0,hl:1,i:[]}
-      :IMOVEIS.find(x=>x.id===editingPropId);
-    if(!m){editingPropId=null;return renderAdminProperties()}
-    editPhotos=[...(m.i||[])];
-
-    const selectedFeats=new Set((m.x||[]).filter(f=>STD_FEATS.includes(f)));
-    const extraFeats=(m.x||[]).filter(f=>!STD_FEATS.includes(f));
-    const numOpts=v=>[0,1,2,3,4,5,6].map(n=>`<option value="${n}" ${Number(v||0)===n?'selected':''}>${n===6?'6+':n}</option>`).join('');
-
-    $('admTabBody').innerHTML=`
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:16px">
-        <button type="button" class="btn ghost sm" id="backList">← Voltar à lista</button>
-        <h3 style="font-size:19px">${isNew?`Cadastrar Imóvel #${esc(nextNum)}`:`Editando Imóvel #${esc(m.r)}`}</h3>
-      </div>
-      <form id="propEditForm" style="display:flex;flex-direction:column;gap:12px">
-        <div class="fgrid3">
-          <label class="field"><span>Número do imóvel</span><input type="number" inputmode="numeric" min="0" name="r" value="${esc(m.r)}" placeholder="${esc(nextNum)}" required></label>
-          <label class="field"><span>Tipo de imóvel</span>
-            <select name="t_sel" id="admTipoSel">
-              ${allTipos.map(t=>`<option value="${esc(t)}" ${m.t===t?'selected':''}>${esc(t)}</option>`).join('')}
-              <option value="__outro__">+ Outro tipo...</option>
-            </select>
-            <input name="t_custom" id="admTipoCustom" placeholder="Digite o tipo..." hidden style="margin-top:6px">
-          </label>
-          <label class="field"><span>Finalidade</span>
-            <select name="f"><option value="venda" ${m.f==='venda'?'selected':''}>Venda</option><option value="locacao" ${m.f==='locacao'?'selected':''}>Locação</option></select>
-          </label>
-        </div>
-        <div class="fgrid3">
-          <label class="field"><span>Cidade</span>
-            <select name="c_sel" id="admCidSel">
-              ${allCidades.map(c=>`<option value="${esc(c)}" ${m.c===c?'selected':''}>${esc(c)}</option>`).join('')}
-              <option value="__outra__">+ Outra cidade...</option>
-            </select>
-            <input name="c_custom" id="admCidCustom" placeholder="Digite a cidade..." hidden style="margin-top:6px">
-          </label>
-          <label class="field"><span>Bairro (escolha ou digite)</span>
-            <input name="b" id="admBairroInp" list="admBairrosDL" value="${esc(m.b)}" placeholder="Selecione ou digite o bairro" required>
-            <datalist id="admBairrosDL"></datalist>
-          </label>
-          <label class="field"><span>Preço</span><input name="p" value="${esc(m.p)}" placeholder="R$ 650.000" required></label>
-        </div>
-        <div class="fgrid5">
-          <label class="field"><span>Dormitórios</span><select name="d">${numOpts(m.d)}</select></label>
-          <label class="field"><span>Suítes</span><select name="s">${numOpts(m.s)}</select></label>
-          <label class="field"><span>Banheiros</span><select name="w">${numOpts(m.w)}</select></label>
-          <label class="field"><span>Vagas</span><select name="g">${numOpts(m.g)}</select></label>
-          <label class="field"><span>Área</span><input name="a" value="${esc(m.a||'')}" placeholder="180 m²"></label>
-        </div>
-
-        <div class="field">
-          <span>Características (clique para marcar)</span>
-          <div class="feat-chips" id="admFeatChips">
-            ${STD_FEATS.map(f=>`<button type="button" class="feat-chip" data-feat="${esc(f)}" aria-pressed="${selectedFeats.has(f)}">${selectedFeats.has(f)?'✓ ':''}${esc(f)}</button>`).join('')}
-          </div>
-          <input name="x_extra" value="${esc(extraFeats.join(', '))}" placeholder="Outras características opcionais (separadas por vírgula)" style="margin-top:8px">
-        </div>
-
-        <label class="field"><span>Descrição completa</span>
-          <textarea name="desc" style="min-height:110px">${esc(m.desc||'')}</textarea>
-        </label>
-        <div class="checkrow">
-          <label><input type="checkbox" name="sd" ${m.sd?'checked':''}> Exibir no Super Destaque</label>
-          <label><input type="checkbox" name="hl" ${m.hl?'checked':''}> Marcar como Destaque</label>
-        </div>
-
-        <div class="msec" style="margin-top:8px">
-          <h3>Fotos do imóvel (compressão automática em WebP)</h3>
-          <label class="upload-drop" id="dropZone">
-            <input type="file" id="photoInput" accept="image/*" multiple hidden>
-            <b style="color:var(--acc)">+ Tocar para enviar fotos (JPG, PNG, WebP)</b>
-            <p style="font-size:14px;color:var(--muted);margin-top:4px">Selecione várias fotos da galeria do celular ou computador.</p>
-          </label>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-            <input id="extPhotoUrl" placeholder="Ou cole URL externa (https://...)" style="min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);flex:1;min-width:200px;font:inherit;font-size:15px">
-            <button type="button" class="btn ghost sm" id="addExtPhoto">Adicionar URL</button>
-          </div>
-          <div id="uploadStatus" style="font-size:14px;color:var(--acc);margin-top:8px"></div>
-          <div class="photo-mgr" id="photoMgr"></div>
-        </div>
-
-        <div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:10px">
-          <button type="button" class="btn ghost" id="cancelEdit">Cancelar</button>
-          <button class="btn acc" type="submit" id="savePropBtn">${isNew?'Cadastrar Imóvel':'Salvar Alterações'}</button>
-        </div>
-        <div class="ferr" id="propErr" hidden></div>
-      </form>`;
-
-    const updateBairroList=()=>{
-      const cid=$('admCidSel').value;
-      const pool=cid&&cid!=='__outra__'?IMOVEIS.filter(x=>x.c===cid):IMOVEIS;
-      const bs=[...new Set(pool.map(x=>x.b).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
-      $('admBairrosDL').innerHTML=bs.map(b=>`<option value="${esc(b)}"></option>`).join('');
-    };
-    updateBairroList();
-
-    $('admTipoSel').onchange=()=>{
-      const custom=$('admTipoSel').value==='__outro__';
-      $('admTipoCustom').hidden=!custom;
-      $('admTipoCustom').required=custom;
-      if(custom)$('admTipoCustom').focus();
-    };
-    $('admCidSel').onchange=()=>{
-      const custom=$('admCidSel').value==='__outra__';
-      $('admCidCustom').hidden=!custom;
-      $('admCidCustom').required=custom;
-      updateBairroList();
-      if(custom)$('admCidCustom').focus();
-    };
-    $('admFeatChips').querySelectorAll('[data-feat]').forEach(btn=>btn.onclick=()=>{
-      const f=btn.dataset.feat;
-      if(selectedFeats.has(f))selectedFeats.delete(f);else selectedFeats.add(f);
-      const on=selectedFeats.has(f);
-      btn.setAttribute('aria-pressed',on);
-      btn.textContent=(on?'✓ ':'')+f;
-    });
-
-    $('backList').onclick=$('cancelEdit').onclick=()=>{editingPropId=null;renderAdminProperties()};
-    renderPhotoMgr();
-
-    $('photoInput').onchange=async e=>{
-      const files=[...e.target.files];if(!files.length)return;
-      $('uploadStatus').textContent=`Comprimindo e enviando ${files.length} foto(s) em WebP...`;
-      try{
-        const dataUrls=await Promise.all(files.map(f=>new Promise((res,rej)=>{
-          const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsDataURL(f);
-        })));
-        const r=await api('/api/admin/upload',{method:'POST',body:JSON.stringify({files:dataUrls})});
-        editPhotos.push(...r.urls);
-        $('uploadStatus').textContent=`✓ ${r.urls.length} foto(s) salva(s) com sucesso!`;
-        renderPhotoMgr();
-      }catch(err){$('uploadStatus').textContent=`Erro: ${err.message}`}
-      e.target.value='';
-    };
-    $('addExtPhoto').onclick=()=>{
-      const u=$('extPhotoUrl').value.trim();if(!u)return;
-      editPhotos.push(u);$('extPhotoUrl').value='';renderPhotoMgr();
-    };
-    $('propEditForm').onsubmit=async e=>{
-      e.preventDefault();$('propErr').hidden=true;
-      const fd=new FormData(e.target);
-      const tipoVal=fd.get('t_sel')==='__outro__'?String(fd.get('t_custom')||'').trim():fd.get('t_sel');
-      const cidVal=fd.get('c_sel')==='__outra__'?String(fd.get('c_custom')||'').trim():fd.get('c_sel');
-      const extras=String(fd.get('x_extra')||'').split(',').map(s=>s.trim()).filter(Boolean);
-      const allCarac=[...selectedFeats,...extras];
-      const payload={
-        r:String(fd.get('r')||'').trim(),t:tipoVal,f:fd.get('f'),c:cidVal,b:String(fd.get('b')||'').trim(),p:String(fd.get('p')||'').trim(),
-        d:Number(fd.get('d')||0),s:Number(fd.get('s')||0),w:Number(fd.get('w')||0),g:Number(fd.get('g')||0),
-        a:String(fd.get('a')||'').trim(),x:allCarac,desc:String(fd.get('desc')||'').trim(),sd:!!fd.get('sd'),hl:!!fd.get('hl'),i:editPhotos
-      };
-      try{
-        const res=isNew
-          ?await api('/api/admin/properties',{method:'POST',body:JSON.stringify(payload)})
-          :await api(`/api/admin/properties/${m.id}`,{method:'PUT',body:JSON.stringify(payload)});
-        IMOVEIS=res.properties;editingPropId=null;rebuildCatalogIndexes();renderAdmin();
-      }catch(err){$('propErr').textContent=err.message;$('propErr').hidden=false}
-    };
-    return;
-  }
-
-  const allBairrosAdm=[...new Set(IMOVEIS.map(x=>x.b).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
-  const q=norm(adminSearch);
-  const filtered=IMOVEIS.filter(m=>{
-    if(adminFilterFin&&m.f!==adminFilterFin)return false;
-    if(adminFilterTipo&&m.t!==adminFilterTipo)return false;
-    if(adminFilterBairro&&m.b!==adminFilterBairro)return false;
-    if(!q)return true;
-    return /^\d+$/.test(q)?norm(m.r)===q||norm(m.r).startsWith(q):(norm(m.r).includes(q)||norm(m.t).includes(q)||norm(m.b).includes(q)||norm(m.c).includes(q));
-  });
-  $('admTabBody').innerHTML=`
-    <div class="adm__filters">
-      <input id="admPropSearch" value="${esc(adminSearch)}" placeholder="Buscar nº, tipo ou bairro...">
-      <select id="admFFin" aria-label="Filtrar finalidade">
-        <option value="">Todas finalidades</option>
-        <option value="venda" ${adminFilterFin==='venda'?'selected':''}>Venda</option>
-        <option value="locacao" ${adminFilterFin==='locacao'?'selected':''}>Locação</option>
-      </select>
-      <select id="admFTipo" aria-label="Filtrar tipo">
-        <option value="">Todos os tipos</option>
-        ${allTipos.map(t=>`<option value="${esc(t)}" ${adminFilterTipo===t?'selected':''}>${esc(t)}</option>`).join('')}
-      </select>
-      <select id="admFBairro" aria-label="Filtrar bairro">
-        <option value="">Todos os bairros</option>
-        ${allBairrosAdm.map(b=>`<option value="${esc(b)}" ${adminFilterBairro===b?'selected':''}>${esc(b)}</option>`).join('')}
-      </select>
-      <button type="button" class="btn acc sm" id="newPropBtn">+ Novo Imóvel</button>
-    </div>
-    <p style="font-size:13.5px;color:var(--muted);margin-bottom:10px">Exibindo <b>${filtered.length}</b> de ${IMOVEIS.length} imóveis · Próximo número automático: <b>#${getNextPropNumber()}</b></p>
-    <div class="adm__list">
-      ${filtered.map(m=>`
-        <div class="adm__row">
-          <img loading="lazy" decoding="async" src="${esc(m.i&&m.i[0]?resolveImg(m.i[0]):'')}" alt="">
-          <div class="adm__row__info">
-            <b>#${esc(m.r)} · ${esc(m.t)} (${m.f==='venda'?'Venda':'Locação'}) — ${esc(m.p)}</b>
-            <small>${esc(m.b)}, ${esc(m.c)} · ${(m.i||[]).length} foto(s)${m.sd?' · ★ Super Destaque':''}</small>
-          </div>
-          <div class="adm__row__acts">
-            <button type="button" class="btn ghost sm" data-edit="${m.id}">Editar</button>
-            <button type="button" class="btn danger sm" data-del="${m.id}" data-ref="${esc(m.r)}">Excluir</button>
-          </div>
-        </div>`).join('')}
-    </div>`;
-  $('admPropSearch').oninput=e=>{adminSearch=e.target.value;renderAdminProperties();$('admPropSearch').focus()};
-  $('admFFin').onchange=e=>{adminFilterFin=e.target.value;renderAdminProperties()};
-  $('admFTipo').onchange=e=>{adminFilterTipo=e.target.value;renderAdminProperties()};
-  $('admFBairro').onchange=e=>{adminFilterBairro=e.target.value;renderAdminProperties()};
-  $('newPropBtn').onclick=()=>{editingPropId='new';renderAdminProperties()};
-  $('admTabBody').querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{editingPropId=Number(b.dataset.edit);renderAdminProperties()});
-  $('admTabBody').querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
-    if(!confirm(`Excluir permanentemente o imóvel #${b.dataset.ref}?`))return;
-    const res=await api(`/api/admin/properties/${b.dataset.del}`,{method:'DELETE'});
-    IMOVEIS=res.properties;rebuildCatalogIndexes();renderAdmin();
-  });
-}
-
-function renderPhotoMgr(){
-  $('photoMgr').innerHTML=editPhotos.map((u,i)=>`
-    <div class="photo-item">
-      <img src="${esc(resolveImg(u))}" alt="Foto ${i+1}">
-      ${i===0?'<span class="photo-item__cap">CAPA</span>':''}
-      <div class="photo-item__bar">
-        ${i>0?`<button type="button" data-cover="${i}" title="Definir como capa">★ Capa</button>`:'<span></span>'}
-        <button type="button" data-rm="${i}" title="Remover foto">✕</button>
-      </div>
-    </div>`).join('');
-  $('photoMgr').querySelectorAll('[data-cover]').forEach(b=>b.onclick=()=>{
-    const idx=Number(b.dataset.cover);const[item]=editPhotos.splice(idx,1);editPhotos.unshift(item);renderPhotoMgr();
-  });
-  $('photoMgr').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{
-    editPhotos.splice(Number(b.dataset.rm),1);renderPhotoMgr();
-  });
-}
-
-async function renderAdminAccount(){
-  const isPrimary=!!AUTH.admin?.is_primary;
-  $('admTabBody').innerHTML=`
-    <div style="display:flex;flex-direction:column;gap:18px">
-      <div class="panel" style="background:var(--bg)">
-        <h3 style="font-size:18px;margin-bottom:6px">Equipe de Administradores</h3>
-        <p style="font-size:14.5px;color:var(--muted);margin-bottom:14px">
-          ${isPrimary
-            ?'Você é o <b>Administrador Principal</b>. Pode conceder acesso a outros administradores ou revogar acessos quando quiser. Cadastros externos continuam bloqueados.'
-            :'Apenas o <b>Administrador Principal</b> pode adicionar ou remover administradores.'}
-        </p>
-        <div id="admUsersList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:${isPrimary?'18px':'0'}">
-          <p style="font-size:14px;color:var(--muted)">Carregando administradores...</p>
-        </div>
-        ${isPrimary?`
-          <form id="addAdminForm" style="padding-top:16px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:12px">
-            <h4 style="font-size:15.5px;font-weight:600;color:var(--acc)">+ Conceder acesso a novo administrador</h4>
-            ${SB_CFG
-              ?`<p style="font-size:13.5px;color:var(--muted)">Autorize o e-mail abaixo. A pessoa só precisará clicar em "Recebi um convite" na tela de login para criar a própria senha.</p>
-                <div class="fgrid2">
-                  <label class="field"><span>Nome completo</span><input name="name" required minlength="2" placeholder="Ex.: Maria Silva"></label>
-                  <label class="field"><span>E-mail autorizado</span><input type="email" name="email" required placeholder="corretor@imobiliaria.com"></label>
-                </div>`
-              :`<div class="fgrid3">
-                  <label class="field"><span>Nome completo</span><input name="name" required minlength="2" placeholder="Ex.: Maria Silva"></label>
-                  <label class="field"><span>E-mail de acesso</span><input type="email" name="email" required placeholder="corretor@imobiliaria.com"></label>
-                  <label class="field"><span>Senha inicial (mín. 8)</span><input type="password" name="password" required minlength="8" placeholder="••••••••"></label>
-                </div>`}
-            <div style="display:flex;justify-content:flex-end">
-              <button class="btn acc sm" type="submit">Conceder acesso</button>
-            </div>
-            <div class="fmsg" id="addAdmOk" hidden>${SB_CFG?'Convite autorizado! A pessoa já pode ativar a conta na tela de login.':'Acesso concedido! O novo administrador já pode fazer login.'}</div>
-            <div class="ferr" id="addAdmErr" hidden></div>
-          </form>`:''}
-      </div>
-
-      <div class="fgrid2">
-        <div class="panel" style="background:var(--bg)">
-          <h3 style="font-size:18px;margin-bottom:10px">Banco de Dados & Fotos</h3>
-          <p style="font-size:15px;color:var(--muted);line-height:1.6">
-            Banco ativo: <b>${SB_CFG?'Supabase (PostgreSQL + Storage)':'SQLite (diego_papi.db)'}</b><br>
-            Imóveis armazenados: <b>${IMOVEIS.length}</b><br>
-            Fotos registradas no banco: <b>${IMOVEIS.reduce((a,m)=>a+(m.i||[]).length,0)}</b><br>
-            Fotos no Storage WebP: <b>${DB_STATS.localPhotos}</b><br>
-            Compressão automática: <b>Ativa (máx. 1600px · WebP)</b><br>
-            Segurança: <b>Cadastro público bloqueado</b>
-          </p>
-          <button type="button" class="btn ghost sm" id="exportBackup" style="margin-top:14px">Baixar Backup JSON</button>
-        </div>
-        <form class="panel" id="pwForm" style="background:var(--bg);display:flex;flex-direction:column;gap:10px">
-          <h3 style="font-size:18px">Alterar Minha Senha</h3>
-          ${SB_CFG?'':'<label class="field"><span>Senha atual</span><input type="password" name="cur" autocomplete="current-password" required></label>'}
-          <label class="field"><span>Nova senha (mín. 8 caracteres)</span><input type="password" name="nw" autocomplete="new-password" required minlength="8"></label>
-          <button class="btn brand sm" type="submit" style="align-self:flex-start;margin-top:4px">Atualizar senha</button>
-          <div class="fmsg" id="pwOk" hidden>Senha atualizada com sucesso!</div>
-          <div class="ferr" id="pwErr" hidden></div>
-        </form>
-      </div>
-    </div>`;
-
-  function paintAdmins(list,invites=[]){
-    const box=$('admUsersList');if(!box)return;
-    const rowsHtml=(list||[]).map(u=>`
-      <div class="adm__row" style="justify-content:space-between">
-        <div class="adm__row__info">
-          <b>${esc(u.name)} ${u.is_primary?'<span style="margin-left:6px;padding:2px 8px;border-radius:99px;background:var(--acc-soft);color:var(--acc);font-size:12px">★ Principal</span>':'<span style="margin-left:6px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--muted);font-size:12px">Convidado</span>'}</b>
-          <small>${esc(u.email)}</small>
-        </div>
-        ${isPrimary&&!u.is_primary?`<button type="button" class="btn danger sm" data-rm-admin="${u.id}" data-rm-name="${esc(u.name)}">Revogar acesso</button>`:''}
-      </div>`).join('');
-    const invHtml=(invites||[]).map(inv=>`
-      <div class="adm__row" style="justify-content:space-between;border-style:dashed">
-        <div class="adm__row__info">
-          <b>${esc(inv.name)} <span style="margin-left:6px;padding:2px 8px;border-radius:99px;border:1px solid var(--acc);color:var(--acc);font-size:12px">Convite pendente</span></b>
-          <small>${esc(inv.email)} · aguardando criar senha</small>
-        </div>
-        ${isPrimary?`<button type="button" class="btn ghost sm" data-rm-inv="${inv.id}">Cancelar</button>`:''}
-      </div>`).join('');
-    box.innerHTML=rowsHtml+invHtml;
-    box.querySelectorAll('[data-rm-admin]').forEach(btn=>btn.onclick=async()=>{
-      if(!confirm(`Revogar o acesso administrativo de ${btn.dataset.rmName}?`))return;
-      try{
-        const res=await api(`/api/admin/users/${btn.dataset.rmAdmin}`,{method:'DELETE'});
-        paintAdmins(res.admins,res.invites);
-      }catch(err){alert(err.message)}
-    });
-    box.querySelectorAll('[data-rm-inv]').forEach(btn=>btn.onclick=async()=>{
-      try{
-        const res=await api(`/api/admin/invites/${btn.dataset.rmInv}`,{method:'DELETE'});
-        paintAdmins(res.admins,res.invites);
-      }catch(err){alert(err.message)}
-    });
-  }
-
-  try{
-    const res=await api('/api/admin/users');
-    paintAdmins(res.admins||[],res.invites||[]);
-  }catch(err){
-    if($('admUsersList'))$('admUsersList').innerHTML=`<div class="ferr">${esc(err.message)}</div>`;
-  }
-
-  if($('addAdminForm')){
-    $('addAdminForm').onsubmit=async e=>{
-      e.preventDefault();$('addAdmOk').hidden=true;$('addAdmErr').hidden=true;
-      const fd=new FormData(e.target);
-      try{
-        const res=await api('/api/admin/users',{method:'POST',body:JSON.stringify({name:fd.get('name'),email:fd.get('email'),password:fd.get('password')||''})});
-        paintAdmins(res.admins||[],res.invites||[]);
-        $('addAdmOk').hidden=false;e.target.reset();
-      }catch(err){$('addAdmErr').textContent=err.message;$('addAdmErr').hidden=false}
-    };
-  }
-
-  $('exportBackup').onclick=()=>{
-    const blob=new Blob([JSON.stringify({settings:SETTINGS,properties:IMOVEIS},null,2)],{type:'application/json'});
-    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='backup_diego_papi.json';a.click();
-  };
-  $('pwForm').onsubmit=async e=>{
-    e.preventDefault();$('pwOk').hidden=true;$('pwErr').hidden=true;
-    const fd=new FormData(e.target);
-    try{
-      await api('/api/auth/password',{method:'POST',body:JSON.stringify({currentPassword:fd.get('cur'),newPassword:fd.get('nw')})});
-      $('pwOk').hidden=false;e.target.reset();
-    }catch(err){$('pwErr').textContent=err.message;$('pwErr').hidden=false}
-  };
-}
 
 /* ================= 8. FORMULÁRIOS, DRAWER, ACTIONBAR & BOOTSTRAP ================= */
 function bindTelMasks(scope=document){
@@ -2697,14 +2163,14 @@ $('announceForm').onsubmit=e=>{
   const fd=new FormData(e.target);
   const txt=`Olá! Quero cadastrar meu imóvel:\n• Nome: ${fd.get('nome')}\n• Telefone: ${fd.get('tel')}\n• E-mail: ${fd.get('email')}\n• Tipo: ${fd.get('tipo')} (${fd.get('fin')})\n• Cidade do imóvel: ${fd.get('cidImo')}\n• Descrição: ${fd.get('desc')}`;
   $('announceMsg').hidden=false;
-  window.open(`https://wa.me/${SETTINGS.whatsapp_vendas}?text=${encodeURIComponent(txt)}`,'_blank','noopener');
+  window.open(`https://wa.me/${onlyDigits(SETTINGS.whatsapp_vendas)}?text=${encodeURIComponent(txt)}`,'_blank','noopener');
 };
 $('contactForm').onsubmit=e=>{
   e.preventDefault();
   const fd=new FormData(e.target);
   const txt=`Olá! Mensagem enviada pelo site:\n• Nome: ${fd.get('nome')}\n• Telefone: ${fd.get('tel')}\n• E-mail: ${fd.get('email')}\n• Mensagem: ${fd.get('msg')}`;
   $('contactMsg').hidden=false;
-  window.open(`https://wa.me/${SETTINGS.whatsapp_vendas}?text=${encodeURIComponent(txt)}`,'_blank','noopener');
+  window.open(`https://wa.me/${onlyDigits(SETTINGS.whatsapp_vendas)}?text=${encodeURIComponent(txt)}`,'_blank','noopener');
 };
 
 function openDrawer(){
@@ -2715,7 +2181,7 @@ function openDrawer(){
 function closeDrawer(){
   $('drawer').classList.remove('open');$('drawer').setAttribute('aria-hidden','true');
   $('openDrawer').setAttribute('aria-expanded','false');
-  if(!$('modal').classList.contains('open')&&!$('adminModal').classList.contains('open'))document.body.style.overflow='';
+  if(!$('modal').classList.contains('open'))document.body.style.overflow='';
   updateFloatingBars();
 }
 $('openDrawer').onclick=openDrawer;
@@ -2724,7 +2190,7 @@ $('drawer').onclick=e=>{if(e.target===$('drawer'))closeDrawer()};
 $('drawer').querySelectorAll('a').forEach(a=>a.addEventListener('click',closeDrawer));
 
 function updateFloatingBars(){
-  const modalOpen=$('modal').classList.contains('open')||$('adminModal').classList.contains('open')||$('drawer').classList.contains('open');
+  const modalOpen=$('modal').classList.contains('open')||$('drawer').classList.contains('open');
   const pastHero=scrollY>innerHeight*.68;
   $('floatbar').classList.toggle('show',pastHero&&!modalOpen);
   $('actionbar').classList.toggle('show',pastHero&&!modalOpen);
@@ -2837,7 +2303,6 @@ setupRevealObserver();
 addEventListener('keydown',e=>{
   if(e.key==='Escape'){
     if($('drawer').classList.contains('open'))closeDrawer();
-    else if($('adminModal').classList.contains('open'))closeAdminModal();
     else if($('modal').classList.contains('open'))closeModal();
   }else if($('modal').classList.contains('open')&&modalImgs.length>1){
     if(e.key==='ArrowLeft')setGalImg(modalImgIdx-1);

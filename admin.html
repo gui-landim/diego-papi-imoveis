@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data: blob:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self';">
 <meta name="theme-color" content="#011f41">
 <title>Painel Administrativo — Diego Papi Imóveis</title>
 <link rel="icon" type="image/png" href="./assets/logo_badge.png">
@@ -302,7 +305,19 @@ async function sbApi(url,opts={}){
     return {ok:true,admin};
   }
   if(url==='/api/auth/logout'){try{await sbReq('/auth/v1/logout',{method:'POST'})}catch(_){} sbSetSession(null);return {ok:true}}
-  if(url==='/api/auth/password'){await sbReq('/auth/v1/user',{method:'PUT',body:JSON.stringify({password:body.newPassword})});return {ok:true}}
+  if(url==='/api/auth/password'){
+    const email=String(AUTH.admin?.email||sbGetSession()?.user?.email||'').trim().toLowerCase();
+    const cur=String(body.currentPassword||''),nw=String(body.newPassword||'');
+    if(!email||!cur)throw new Error('Informe sua senha atual.');
+    if(nw.length<8)throw new Error('A nova senha deve ter no mínimo 8 caracteres.');
+    let sess;
+    try{sess=await sbReq('/auth/v1/token?grant_type=password',{method:'POST',noAuth:true,body:JSON.stringify({email,password:cur})})}
+    catch(_){throw new Error('Senha atual incorreta.')}
+    sess.expires_at=Math.floor(Date.now()/1000)+(sess.expires_in||3600);
+    sbSetSession(sess);
+    await sbReq('/auth/v1/user',{method:'PUT',body:JSON.stringify({password:nw})});
+    return {ok:true};
+  }
   if(url==='/api/admin/settings'&&method==='PUT'){
     const rows=Object.entries(body).map(([key,value])=>({key,value:String(value??''),updated_at:new Date().toISOString()}));
     await sbReq('/rest/v1/site_settings?on_conflict=key',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:JSON.stringify(rows)});
@@ -860,8 +875,8 @@ async function renderAccount(){
         </div>
         <form class="panel sub" id="pwF" style="display:flex;flex-direction:column;gap:10px">
           <h2 style="font-size:18px">Alterar Minha Senha</h2>
-          ${SB_CFG?'':'<label class="field"><span>Senha atual</span><input type="password" name="cur" required></label>'}
-          <label class="field"><span>Nova senha (mín. 8 caracteres)</span><input type="password" name="nw" required minlength="8"></label>
+          <label class="field"><span>Senha atual</span><input type="password" name="cur" autocomplete="current-password" required></label>
+          <label class="field"><span>Nova senha (mín. 8 caracteres)</span><input type="password" name="nw" autocomplete="new-password" required minlength="8"></label>
           <button class="btn brand sm" type="submit" style="align-self:flex-start">Atualizar senha</button>
           <div class="fmsg" id="pwOk" hidden>Senha atualizada!</div>
           <div class="ferr" id="pwErr" hidden></div>
