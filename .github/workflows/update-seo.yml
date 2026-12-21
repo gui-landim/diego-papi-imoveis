@@ -1,0 +1,36 @@
+name: Atualizar páginas SEO e Sitemap
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-seo:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Gerar páginas de imóveis, serviços e sitemap.xml
+        run: python3 scripts/generate_seo_pages.py
+
+      - name: Commit e push se houver alterações
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add sitemap.xml imoveis venda locacao avaliacoes servicos anunciar sobre contato
+          if ! git diff --cached --quiet; then
+            git commit -m "SEO automático: atualiza páginas de imóveis e sitemap.xml"
+            git push
+          else
+            echo "Sem alterações no catálogo."
+          fi
