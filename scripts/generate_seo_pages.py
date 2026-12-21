@@ -232,7 +232,9 @@ def page_shell(
 <meta property="og:image" content="{esc(og_image or DEFAULT_OG_IMAGE)}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="{esc(og_image or DEFAULT_OG_IMAGE)}">
-<link rel="icon" type="image/png" href="/assets/logo_badge.png">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="96x96" href="/assets/logo_badge.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
