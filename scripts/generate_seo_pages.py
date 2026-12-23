@@ -20,7 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SITE_URL = "https://diegopapicorretor.com.br"
 IMG_CDN = "https://imgs1.cdn-imobibrasil.com.br/imagens/imoveis/"
-DEFAULT_OG_IMAGE = f"{SITE_URL}/assets/diego_papi_sobre.webp"
+DEFAULT_OG_IMAGE = f"{SITE_URL}/assets/og_default.jpg"
 
 CSP = (
     "default-src 'self'; script-src 'self' 'unsafe-inline'; "
@@ -230,11 +230,18 @@ def page_shell(
 <meta property="og:locale" content="pt_BR">
 <meta property="og:site_name" content="Diego Papi Imóveis e Avaliações">
 <meta property="og:image" content="{esc(og_image or DEFAULT_OG_IMAGE)}">
+<meta property="og:image:alt" content="{esc(title)}">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{esc(title)}">
+<meta name="twitter:description" content="{esc(description)}">
 <meta name="twitter:image" content="{esc(og_image or DEFAULT_OG_IMAGE)}">
+<link rel="shortcut icon" href="/favicon.ico">
 <link rel="icon" href="/favicon.ico" sizes="any">
-<link rel="icon" type="image/png" sizes="96x96" href="/assets/logo_badge.png">
+<link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png">
+<link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -475,6 +482,13 @@ def generate_service_pages(
         "@type": "RealEstateAgent",
         "name": "Diego Papi Imóveis e Avaliações",
         "url": f"{SITE_URL}/",
+        "logo": {
+            "@type": "ImageObject",
+            "url": f"{SITE_URL}/assets/logo_schema.png",
+            "width": 512,
+            "height": 512,
+        },
+        "image": DEFAULT_OG_IMAGE,
         "telephone": "+55-35-99861-5398",
         "email": email,
         "areaServed": "Itajubá e região, MG",
